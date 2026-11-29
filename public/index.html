@@ -14,6 +14,13 @@
       from { opacity: 0; transform: translateY(8px); }
       to { opacity: 1; transform: translateY(0); }
     }
+    @keyframes blinkBanner {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.99); }
+    }
+    .blink-banner {
+      animation: blinkBanner 1s infinite ease-in-out;
+    }
 
     @media print {
       @page {
@@ -77,7 +84,7 @@
         Escudo Digital: Guia Anti-Golpes
       </h1>
       <p class="text-slate-300 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed mb-6">
-        Avalie seus conhecimentos em 10 cenários reais sorteados de um banco de 50 casos. Alcance <strong>nota 6,0 ou superior</strong> para emitir seu <strong>Certificado de Conclusão</strong>.
+        Avalie seus conhecimentos em 10 cenários reais sorteados de um banco de 100 casos. Alcance <strong>nota 6,0 ou superior</strong> para emitir seu <strong>Certificado de Conclusão</strong>.
       </p>
       <button type="button" onclick="toggleSecondCopyModal()" class="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-semibold px-4 py-2 rounded-xl transition">
         Já fui aprovado(a) • Emitir 2ª Via de Certificado
@@ -112,9 +119,12 @@
           <h2 class="text-xl font-bold text-slate-900">1. Avaliação Prática: Você cairia nesse golpe?</h2>
           <p class="text-sm text-slate-500">Prova dinâmica com 10 questões sorteadas (Nota mínima para certificado: 6,0).</p>
         </div>
-        <span id="quiz-counter" class="text-xs font-bold bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg shrink-0">
-          1 / 10
-        </span>
+        <div class="text-right shrink-0">
+          <span id="quiz-counter" class="text-xs font-bold bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg inline-block">
+            1 / 10
+          </span>
+          <p id="quiz-index-instruction" class="text-[11px] text-slate-500 mt-1">escolha a lternativa correta</p>
+        </div>
       </div>
 
       <div id="quiz-container" class="fade-in"></div>
@@ -124,6 +134,13 @@
         <div id="result-badge" class="inline-flex items-center justify-center w-20 h-20 rounded-full text-2xl font-extrabold mb-4"></div>
         <h3 id="result-title" class="text-2xl font-bold text-slate-900 mb-2"></h3>
         <p id="result-desc" class="text-slate-600 max-w-lg mx-auto mb-6"></p>
+
+        <!-- Banner Informativo Piscante (Teste Oculto) -->
+        <div id="cpf-hidden-test-alert" class="hidden max-w-md mx-auto bg-rose-600 text-white border-2 border-rose-800 rounded-2xl p-4 text-center mb-6 shadow-md blink-banner">
+          <p class="text-sm sm:text-base font-extrabold tracking-wide uppercase">
+            NUNCA FORNECER CPF EM SITES DUVIDOSOS!
+          </p>
+        </div>
 
         <!-- Formulário de Emissão de Certificado (só aparece se nota >= 6) -->
         <div id="certificate-unlock-box" class="hidden max-w-md mx-auto bg-emerald-50/80 border border-emerald-200 rounded-2xl p-6 text-left mb-6">
@@ -135,10 +152,14 @@
               <input type="text" id="cert-name" required placeholder="Ex: Ana Paula Ferreira da Silva" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600 text-sm bg-white">
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">CPF ou Cidade/UF (Opcional)</label>
-              <input type="text" id="cert-doc" placeholder="Ex: 000.000.000-00 ou Goiânia - GO" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600 text-sm bg-white">
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">CPF (Opcional)</label>
+              <input type="text" id="cert-cpf" inputmode="numeric" maxlength="14" oninput="handleCpfHiddenTest(this)" placeholder="000.000.000-00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600 text-sm bg-white">
             </div>
-            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-5 rounded-xl transition shadow-sm text-sm">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Cidade/UF (Opcional)</label>
+              <input type="text" id="cert-doc" placeholder="Ex: Goiânia - GO" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600 text-sm bg-white">
+            </div>
+            <button type="submit" id="cert-submit-btn" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-5 rounded-xl transition shadow-sm text-sm">
               Gerar Meu Certificado Agora
             </button>
           </form>
@@ -190,7 +211,7 @@
           <p id="diploma-student-doc" class="text-xs text-slate-500 font-medium mb-4"></p>
 
           <p class="text-sm text-slate-700 max-w-2xl mx-auto leading-relaxed mb-6">
-            concluiu com êxito o programa interativo <strong>Escudo Digital: Prevenção contra Golpes Virtuais e Engenharia Social</strong>, obtendo aproveitamento de <strong id="diploma-score" class="text-slate-900">10,0</strong> na avaliação prática de segurança da informação, com carga horária equivalente a <strong>2 horas</strong>.
+            concluiu com êxito o programa interativo <strong>Escudo Digital: Prevenção contra Golpes Virtuais e Engenharia Social</strong>, obtendo aproveitamento de <strong id="diploma-score" class="text-slate-900">10,0</strong> na avaliação prática de segurança da informação.
           </p>
 
           <div class="flex items-end justify-between max-w-xl mx-auto pt-4 border-t border-slate-200 text-xs text-slate-600">
@@ -311,14 +332,14 @@
 
     <div class="mt-4">
       <button type="button" onclick="openAdminModal()" class="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-400 hover:text-slate-700 border border-slate-200 hover:border-slate-300 bg-white px-3 py-1.5 rounded-lg transition">
-        Área Administrativa
+        Adm
       </button>
     </div>
   </footer>
 
   <script>
     // =========================================================================
-    // BANCO DE DADOS COM 50 QUESTÕES REAIS DE SEGURANÇA DIGITAL
+    // BANCO DE DADOS COM 100 QUESTÕES REAIS DE SEGURANÇA DIGITAL
     // =========================================================================
     const questionBank = [
       {
@@ -770,6 +791,460 @@
           { text: "Seguir exatamente o passo a passo enviado pelo remetente.", correct: false }
         ],
         explanation: "A urgência emocional (medo de perda ou ganância) é o motor de 99% dos golpes digitais. Parar e checar quebra o golpe."
+      },
+
+      // =====================================================================
+      // 50 NOVAS QUESTÕES DIFÍCEIS (51 A 100)
+      // =====================================================================
+      {
+        scenario: "Um atacante convence a operadora a realizar portabilidade ou troca de chip (SIM Swapping) usando dados vazados e tenta redefinir a senha da sua conta via SMS. Qual medida neutraliza o impacto dessa falha em contas críticas?",
+        options: [
+          { text: "Substituir o 2FA por SMS por aplicativo autenticador (TOTP) ou chave de segurança física (FIDO2/WebAuthn).", correct: true },
+          { text: "Desativar notificações de login por e-mail para evitar alertas excessivos.", correct: false },
+          { text: "Manter o mesmo número de telefone como recuperação única de todas as contas.", correct: false }
+        ],
+        explanation: "SMS é vulnerável a clonagem/portabilidade indevida; autenticadores locais ou chaves físicas exigem posse do dispositivo ou chave criptográfica."
+      },
+      {
+        scenario: "Você recebe uma correspondência impressa com aparência bancária pedindo para escanear um QR Code e 'regularizar o cadastro com urgência'. Qual é o principal risco desse vetor (QUishing)?",
+        options: [
+          { text: "O código leva a uma página falsa de phishing ou dispara ações/pagamentos maliciosos sem você ler a URL completa antes.", correct: true },
+          { text: "O QR Code instala vírus automaticamente no sensor óptico da câmera antes de abrir o navegador.", correct: false },
+          { text: "O QR Code apaga os contatos salvos no aparelho ao ser lido.", correct: false }
+        ],
+        explanation: "QR Codes mascaram destinos, contornam filtros de texto de e-mail/SMS e levam a páginas clonadas ou fluxos fraudulentos."
+      },
+      {
+        scenario: "Alguém liga dizendo ser do suporte técnico oficial de uma gigante de tecnologia e pede para instalar AnyDesk ou TeamViewer para 'limpar um vírus detectado na sua conta'. Qual a postura correta?",
+        options: [
+          { text: "Encerrar a ligação imediatamente; empresas legítimas de serviços comuns não ligam pedindo instalação de acesso remoto para limpeza.", correct: true },
+          { text: "Permitir o acesso apenas se o atendente informar um número de protocolo.", correct: false },
+          { text: "Abrir o internet banking para testar se o antivírus bloqueia a tela durante o acesso.", correct: false }
+        ],
+        explanation: "Conceder acesso remoto entrega controle interativo ao golpista, permitindo roubo de credenciais, sessões ativas e transferências."
+      },
+      {
+        scenario: "Você recebe uma chamada de voz com a voz idêntica à do seu gestor ou sócio pedindo uma transferência urgente fora do fluxo padrão. Como agir?",
+        options: [
+          { text: "Confirmar por um segundo canal independente (ex.: mensagem interna ou ligação de retorno em número oficial) e exigir dupla aprovação.", correct: true },
+          { text: "Executar de imediato para não atrasar a operação.", correct: false },
+          { text: "Responder apenas por áudio no mesmo aplicativo confirmando o valor.", correct: false }
+        ],
+        explanation: "Modelos de clonagem de voz exigem poucos segundos de áudio; validação fora de banda e controles de processo neutralizam a fraude."
+      },
+      {
+        scenario: "Você recebe um e-mail altamente personalizado (Spear Phishing) citando seu nome, cargo, projeto real e um fornecedor específico, pedindo abertura de uma planilha (.xlsm) com macros ativadas. Qual o indicador mais crítico de risco?",
+        options: [
+          { text: "A solicitação explícita para habilitar macros em documento externo para visualizar conteúdo.", correct: true },
+          { text: "O e-mail ter sido enviado em horário comercial.", correct: false },
+          { text: "O assunto conter o nome real do projeto.", correct: false }
+        ],
+        explanation: "Macros em documentos são um vetor clássico para executar scripts/malwares; personalização aumenta a credibilidade, mas não torna o anexo seguro."
+      },
+      {
+        scenario: "Você recebe um SMS avisando que seu pacote ficou retido na alfândega e exige pagamento imediato via Pix em link encurtado para liberação. Qual a conduta segura?",
+        options: [
+          { text: "Ignorar o link e consultar o rastreio diretamente no site ou aplicativo oficial da transportadora ou dos Correios.", correct: true },
+          { text: "Pagar um valor baixo para testar se o pacote chega.", correct: false },
+          { text: "Informar o CPF no link para verificar se há mesmo taxa.", correct: false }
+        ],
+        explanation: "Golpistas usam urgência e taxas pequenas para capturar dados e dinheiro; a consulta deve ocorrer sempre em canal oficial digitado manualmente."
+      },
+      {
+        scenario: "Mesmo sem você ditar o código SMS, como um invasor pode tentar assumir sua conta no WhatsApp?",
+        options: [
+          { text: "Combinando engenharia social (ex.: falsa pesquisa ou suporte) com ausência de PIN de verificação em duas etapas ou comprometimento do e-mail/caixa postal.", correct: true },
+          { text: "Apenas visualizando sua foto de perfil publicamente.", correct: false },
+          { text: "Enviando um sticker animado ou salvando seu número na agenda.", correct: false }
+        ],
+        explanation: "Ativar a confirmação em duas etapas com PIN forte e proteger o e-mail/caixa postal impede tomadas de conta por engenharia social."
+      },
+      {
+        scenario: "Uma pessoa se apresenta como advogado do seu processo e pede pagamento de 'custas de liberação' via Pix antes do repasse. Qual atitude protege melhor?",
+        options: [
+          { text: "Contatar diretamente o escritório pelo telefone oficial já conhecido e verificar o processo nos canais oficiais do tribunal.", correct: true },
+          { text: "Pagar via Pix e guardar o comprovante para cobrar depois.", correct: false },
+          { text: "Enviar foto do RG e comprovante de residência para confirmar identidade.", correct: false }
+        ],
+        explanation: "Golpistas exploram dados processuais públicos e urgência de recebimento; valide sempre por canal previamente estabelecido e oficial."
+      },
+      {
+        scenario: "Em um processo seletivo online, um recrutador oferece salário alto, pede envio de documentos pessoais e instalação de um 'teste técnico' executável (.exe ou script). Qual o perigo?",
+        options: [
+          { text: "O teste técnico pode conter infostealer que rouba senhas salvas, cookies de sessão e chaves de criptomoedas.", correct: true },
+          { text: "O arquivo apenas ocupa espaço no disco e não acessa dados do navegador.", correct: false },
+          { text: "O antivírus sempre impede qualquer execução sem aviso.", correct: false }
+        ],
+        explanation: "Executáveis de origem duvidosa em falsas vagas são um vetor frequente de infostealers e trojans de acesso remoto (RATs)."
+      },
+      {
+        scenario: "Em um marketplace, o comprador afirma ter pago via Pix/plataforma, envia um 'comprovante' por mensagem e pede envio imediato do produto ou pagamento de taxa de seguro/frete. O que verificar?",
+        options: [
+          { text: "Conferir o saldo ou status diretamente dentro da conta oficial do banco ou do marketplace, nunca por comprovantes enviados pelo comprador.", correct: true },
+          { text: "Acreditar no PDF ou imagem do comprovante se tiver o logotipo do banco.", correct: false },
+          { text: "Clicar no link enviado pelo comprador para confirmar o recebimento.", correct: false }
+        ],
+        explanation: "Comprovantes podem ser adulterados e links externos simulam fluxos oficiais; a confirmação deve ocorrer no extrato ou painel oficial."
+      },
+      {
+        scenario: "Um link usa typosquatting ou caracteres parecidos com letras latinas (IDN homograph) para imitar um domínio oficial. Como identificar o risco antes de inserir senha?",
+        options: [
+          { text: "Inspecionar o domínio exato da esquerda para a direita até a primeira barra '/' e usar gerenciador de senhas (que não preenche em domínio diferente).", correct: true },
+          { text: "Confiar apenas porque o site exibe cadeado HTTPS na barra de endereço.", correct: false },
+          { text: "Abrir o link em janela anônima achando que isso isola o domínio falso.", correct: false }
+        ],
+        explanation: "HTTPS apenas criptografa a conexão com o servidor atual (que pode ser malicioso); domínios falsos ou similares exigem checagem rigorosa do domínio raiz."
+      },
+      {
+        scenario: "Em um ataque Adversary-in-the-Middle (AiTM) / Reverse Proxy, o site de phishing captura sua senha e o cookie de sessão após o 2FA. Qual defesa é mais eficaz contra esse ataque?",
+        options: [
+          { text: "Autenticação resistente a phishing baseada em FIDO2 / Passkeys, vinculada criptograficamente ao domínio de origem.", correct: true },
+          { text: "Usar senhas mais longas sem autenticação em dois fatores.", correct: false },
+          { text: "Limpar o histórico de navegação uma vez por mês.", correct: false }
+        ],
+        explanation: "Passkeys e FIDO2 verificam a origem (origin binding), impedindo que o token seja repassado a um proxy de phishing em outro domínio."
+      },
+      {
+        scenario: "Se você reutiliza a mesma senha em um fórum que sofre vazamento de dados e no seu e-mail principal, qual é o risco imediato?",
+        options: [
+          { text: "Ataque de credential stuffing: credenciais vazadas são testadas automaticamente em outros serviços, permitindo invasão em cascata.", correct: true },
+          { text: "Nenhum, pois o fórum não sabe qual é o seu e-mail principal.", correct: false },
+          { text: "A senha expira automaticamente no e-mail após o vazamento no fórum.", correct: false }
+        ],
+        explanation: "Atacantes automatizam o teste de pares e-mail/senha vazados em bancos, e-mails, redes sociais e lojas."
+      },
+      {
+        scenario: "Você recebe um e-mail exibindo 'Suporte Bancário <golpista123@gmail-seguro.xyz>'. Qual parte define quem realmente enviou a mensagem?",
+        options: [
+          { text: "O endereço real após o '@' e os mecanismos de autenticação de domínio (SPF, DKIM, DMARC).", correct: true },
+          { text: "O nome de exibição (Display Name) que aparece em destaque.", correct: false },
+          { text: "A cor do botão de ação dentro do corpo do e-mail.", correct: false }
+        ],
+        explanation: "O Display Name é texto livre controlado pelo remetente; o endereço real e a autenticação do domínio determinam a origem."
+      },
+      {
+        scenario: "Como o e-mail principal atua como 'chaveiro mestre' da identidade digital, qual configuração fortalece essa conta central?",
+        options: [
+          { text: "Senha única longa (gerenciador de senhas), 2FA forte (autenticador ou chave física) e métodos de recuperação atualizados e protegidos.", correct: true },
+          { text: "Manter apenas pergunta secreta simples e sem 2FA.", correct: false },
+          { text: "Compartilhar o acesso da conta com terceiros para facilitar recuperação.", correct: false }
+        ],
+        explanation: "Quem assume o controle do e-mail principal frequentemente consegue redefinir senhas de dezenas de outros serviços."
+      },
+      {
+        scenario: "Ao usar 'Entrar com Google/Apple/Microsoft' (OAuth) em um aplicativo terceiro, você nota pedido amplo para ler e-mails ou arquivos. Qual o cuidado correto?",
+        options: [
+          { text: "Revisar os escopos solicitados, aprovar apenas aplicativos confiáveis e auditar ou revogar acessos em desuso periodicamente.", correct: true },
+          { text: "Conceder todas as permissões solicitadas para o app funcionar sem erro.", correct: false },
+          { text: "Fazer login usando a conta principal de administrador.", correct: false }
+        ],
+        explanation: "Tokens OAuth podem manter acesso mesmo sem sua senha; revisar permissões limita a exposição de dados."
+      },
+      {
+        scenario: "Uma aba do navegador exibe pop-up em tela cheia dizendo que o sistema foi bloqueado por atividade suspeita e manda ligar para um telefone de suporte. Como sair sem risco?",
+        options: [
+          { text: "Fechar a aba ou encerrar o processo do navegador pelo gerenciador de tarefas, sem ligar para o número exibido.", correct: true },
+          { text: "Ligar imediatamente para o número exibido para desbloquear o navegador.", correct: false },
+          { text: "Baixar o 'corretor' sugerido na própria página de alerta.", correct: false }
+        ],
+        explanation: "Pop-ups maliciosos simulam telas de bloqueio via JavaScript e tela cheia para forçar contato telefônico fraudulento."
+      },
+      {
+        scenario: "Ao conectar em um Wi-Fi público, abre-se uma tela de captive portal pedindo login da sua conta Google/Facebook/e-mail para liberar internet. Qual risco existe?",
+        options: [
+          { text: "Portais legítimos costumam pedir cadastro simples ou voucher, não credenciais de contas externas sensíveis; páginas falsas podem capturar senhas.", correct: true },
+          { text: "Redes abertas criptografam automaticamente todas as senhas digitadas em formulários HTTP.", correct: false },
+          { text: "O navegador nunca permite formulário falso em rede pública.", correct: false }
+        ],
+        explanation: "Redes públicas e portais adulterados facilitam captura de credenciais e interceptação de tráfego não cifrado."
+      },
+      {
+        scenario: "Em um ataque de MFA fatigue (exaustão de notificação push), você recebe dezenas de pedidos de aprovação de login no aplicativo autenticador fora de hora. O que fazer?",
+        options: [
+          { text: "Negar todas as solicitações não iniciadas por você, trocar a senha da conta e investigar possível comprometimento de credencial.", correct: true },
+          { text: "Aprovar uma vez para interromper as notificações repetitivas.", correct: false },
+          { text: "Desinstalar o aplicativo autenticador e voltar ao SMS.", correct: false }
+        ],
+        explanation: "Rajadas de push indicam que alguém já tem sua senha e tenta forçar aprovação por cansaço ou engano."
+      },
+      {
+        scenario: "Um serviço onde você tinha cadastro informa vazamento de base de dados. Qual a sequência mais segura de resposta?",
+        options: [
+          { text: "Trocar a senha desse serviço, trocar em qualquer outro lugar onde a mesma senha foi usada e ativar ou revisar o 2FA.", correct: true },
+          { text: "Esperar o serviço avisar se houve dano financeiro antes de alterar a senha.", correct: false },
+          { text: "Apenas alterar o nome de usuário sem mexer na senha.", correct: false }
+        ],
+        explanation: "Agir rápido reduz a janela de exploração antes que credenciais vazadas sejam testadas em massa."
+      },
+      {
+        scenario: "Alguém liga dizendo ser do setor de fraude do banco e pede um 'Pix teste' ou transferência para uma 'conta de segurança' para cancelar compra indevida. Qual é a regra?",
+        options: [
+          { text: "Bancos nunca pedem transferência via Pix ou movimentação de saldo para 'conta segura' para cancelar fraude; desligue e ligue no número oficial.", correct: true },
+          { text: "O procedimento é válido se o atendente souber seus 3 primeiros dígitos do CPF.", correct: false },
+          { text: "Vale apenas se o valor do Pix teste for baixo.", correct: false }
+        ],
+        explanation: "'Conta de segurança' ou 'Pix de estorno/teste' é fraude clássica para desviar recursos diretamente."
+      },
+      {
+        scenario: "Em uma compra presencial com cartão, o vendedor digita um valor maior ou troca seu cartão por outro parecido na devolução. Como prevenir?",
+        options: [
+          { text: "Conferir o valor exato no visor antes de autenticar, não perder o cartão de vista e conferir se o cartão devolvido é o seu.", correct: true },
+          { text: "Não conferir o valor na tela antes de aproximar ou inserir o cartão.", correct: false },
+          { text: "Aceitar receber o cartão dentro de envelope fechado sem olhar.", correct: false }
+        ],
+        explanation: "Atenção ao visor, pagamento por aproximação com limite adequado e conferência imediata do cartão reduzem perdas."
+      },
+      {
+        scenario: "Ao pagar um boleto, o nome do beneficiário exibido antes de confirmar difere do emissor real (ex.: escola, plano de saúde, condomínio). O que fazer?",
+        options: [
+          { text: "Cancelar imediatamente antes de confirmar; verificar beneficiário, CNPJ ou instituição e emitir a 2ª via no portal oficial do credor.", correct: true },
+          { text: "Concluir o pagamento se o código de barras foi lido pela câmera.", correct: false },
+          { text: "Pagar metade do valor e alterar o vencimento manualmente no app.", correct: false }
+        ],
+        explanation: "Malwares ou PDFs adulterados podem alterar linha digitável ou beneficiário; conferir antes de confirmar evita pagamento a terceiros."
+      },
+      {
+        scenario: "Alguém faz um Pix e pede para você devolver para outra chave Pix diferente daquela de origem, alegando ser conta de parente ou contador. Qual o risco?",
+        options: [
+          { text: "Pode envolver fraude triangular, conta de terceiro ou disputa indevida; utilize o fluxo oficial de devolução na transação ou avalie com cautela.", correct: true },
+          { text: "Nenhum, devolver para qualquer chave informada é sempre seguro.", correct: false },
+          { text: "O banco garante estorno automático em qualquer devolução manual para terceiros.", correct: false }
+        ],
+        explanation: "Devoluções para chaves distintas da origem aumentam riscos de triangulação fraudulenta e dificuldades de contestação."
+      },
+      {
+        scenario: "Se você suspeita que os dados do seu cartão (número, validade, CVV) foram expostos em site comprometido, qual medida é mais eficaz?",
+        options: [
+          { text: "Bloquear ou cancelar o cartão virtual ou solicitar novo cartão junto ao banco.", correct: true },
+          { text: "Apenas dobrar o limite do cartão para absorver cobranças.", correct: false },
+          { text: "Esperar aparecer cobrança na fatura do mês seguinte.", correct: false }
+        ],
+        explanation: "Cartões virtuais temporários ou por compra e o bloqueio/reemissão imediata neutralizam tentativas de cobrança não autorizada."
+      },
+      {
+        scenario: "Uma oferta promete retorno fixo altíssimo em curto prazo, sem risco, exigindo indicação de novos membros ou depósitos em contas pessoais sem regulação clara. Qual o sinal de alerta principal?",
+        options: [
+          { text: "Promessa de lucro alto e garantido sem risco, pressão por urgência e falta de registro ou regulação idônea.", correct: true },
+          { text: "Transparência regulatória e aviso explícito de risco.", correct: false },
+          { text: "Disponibilidade de atendimento ao cliente ou aplicativo.", correct: false }
+        ],
+        explanation: "Retorno elevado e garantido sem risco é incompatível com finanças legítimas e caracteriza esquema fraudulento ou pirâmide."
+      },
+      {
+        scenario: "Ao tentar cancelar assinatura ou contestar cobrança, pedem para você acessar site remoto ou instalar app para 'gerar protocolo'. Qual o risco?",
+        options: [
+          { text: "Trata-se de isca para capturar credenciais bancárias ou instalar malware durante uma situação de estresse ou urgência.", correct: true },
+          { text: "Nenhum, é procedimento padrão de ouvidoria.", correct: false },
+          { text: "Apenas acelera o cancelamento e bloqueia cobranças futuras automaticamente.", correct: false }
+        ],
+        explanation: "Golpistas aproveitam momentos de frustração do cliente para induzir instalações ou acessos inseguros."
+      },
+      {
+        scenario: "Uma proposta promete crédito aprovado sem consulta, mas exige pagamento antecipado de 'seguro', 'IOF adiantado' ou 'taxa de cartório' via Pix. O que isso indica?",
+        options: [
+          { text: "Forte indício de golpe: instituições legítimas não exigem pagamento antecipado por fora para liberar empréstimo.", correct: true },
+          { text: "Condição normal de instituições financeiras regulamentadas.", correct: false },
+          { text: "Garantia de aprovação imediata e desconto nos juros finais.", correct: false }
+        ],
+        explanation: "Cobrança prévia para 'liberar' empréstimo é um dos golpes financeiros mais recorrentes."
+      },
+      {
+        scenario: "Um entregador ou suposto comprador pede o código de 6 dígitos enviado por SMS ou WhatsApp para 'concluir entrega' ou 'confirmar recebimento'. Qual o perigo?",
+        options: [
+          { text: "Códigos de verificação enviados por SMS ou apps costumam servir para autenticar ações sensíveis ou acesso a contas, não para liberar encomenda comum.", correct: true },
+          { text: "O código serve apenas para emitir nota fiscal simplificada.", correct: false },
+          { text: "Não há risco se o entregador estiver na porta de casa.", correct: false }
+        ],
+        explanation: "Códigos de segurança são pessoais e não devem ser repassados a terceiros sob pretexto de entrega ou confirmação."
+      },
+      {
+        scenario: "Qual hábito ajuda a detectar fraudes financeiras mais cedo?",
+        options: [
+          { text: "Ativar alertas instantâneos de transações no app do banco e revisar extratos e faturas com frequência.", correct: true },
+          { text: "Conferir a fatura apenas no vencimento anual.", correct: false },
+          { text: "Desativar notificações para economizar bateria e guardar senhas em arquivo de texto aberto.", correct: false }
+        ],
+        explanation: "Notificações em tempo real permitem identificar compras ou transferências indevidas em minutos e agir rapidamente."
+      },
+      {
+        scenario: "Baixar um arquivo APK de site de terceiros (sideloading) para ter aplicativo pago gratuitamente ou versão 'modificada' traz qual risco grave?",
+        options: [
+          { text: "O pacote pode conter trojan bancário, spyware, adware ou permissões abusivas (acessibilidade, leitura de SMS e notificações).", correct: true },
+          { text: "Nenhum, pois sistemas móveis bloqueiam qualquer código malicioso dentro de APK.", correct: false },
+          { text: "Apenas melhora o desempenho do aparelho sem alterar permissões.", correct: false }
+        ],
+        explanation: "Aplicativos modificados ou piratas são frequentemente alterados para espionar dados e capturar códigos ou sessões."
+      },
+      {
+        scenario: "Um aplicativo simples (como lanterna, leitor de PDF ou teclado) pede permissão de Serviço de Acessibilidade. Por que isso exige atenção máxima?",
+        options: [
+          { text: "Porque acessibilidade permite ler o conteúdo da tela e simular toques ou ações em outros aplicativos, sendo muito explorada por trojans financeiros.", correct: true },
+          { text: "Porque aumenta o brilho máximo da tela e melhora a qualidade do microfone.", correct: false },
+          { text: "Porque impede o bloqueio automático da tela.", correct: false }
+        ],
+        explanation: "Abuso de permissões de acessibilidade é um mecanismo frequente de malware mobile para capturar telas bancárias e aprovar ações."
+      },
+      {
+        scenario: "Uma extensão de navegador instalada ou atualizada maliciosamente recebe permissão para ler e alterar dados em todos os sites. Qual é o risco?",
+        options: [
+          { text: "Ler dados digitados em formulários, injetar scripts, sequestrar sessões ou redirecionar buscas e links.", correct: true },
+          { text: "Apenas alterar a cor da barra de rolagem do navegador.", correct: false },
+          { text: "Impedir abertura de novas abas ou apagar apenas extensões antigas.", correct: false }
+        ],
+        explanation: "Extensões com amplo acesso aos sites têm alto privilégio no navegador; mantenha apenas as essenciais e de origem confiável."
+      },
+      {
+        scenario: "Por que adiar indefinidamente atualizações de segurança do sistema operacional e do navegador é arriscado?",
+        options: [
+          { text: "Atualizações corrigem vulnerabilidades conhecidas (CVEs) que passam a ser ativamente exploradas após a divulgação da falha.", correct: true },
+          { text: "Porque o antivírus substitui todas as correções do sistema operacional.", correct: false },
+          { text: "Porque atualizações apenas alteram ícones e temas visuais.", correct: false }
+        ],
+        explanation: "Falhas já divulgadas viram alvo de exploits automatizados; aplicar atualizações fecha portas conhecidas."
+      },
+      {
+        scenario: "Ao usar Wi-Fi público em aeroporto, cafeteria ou hotel, qual cuidado continua essencial mesmo quando os sites usam HTTPS?",
+        options: [
+          { text: "Evitar acessar serviços sensíveis sem necessidade em rede desconhecida, não ignorar avisos de certificado inválido e usar VPN confiável quando apropriado.", correct: true },
+          { text: "Acreditar que rede aberta impede qualquer espionagem de DNS ou metadados.", correct: false },
+          { text: "Desligar o bloqueio de tela do celular enquanto navega na rede pública.", correct: false }
+        ],
+        explanation: "Avisos de certificado nunca devem ser ignorados, e redes públicas podem sofrer ataques de rede, DNS ou portais falsos."
+      },
+      {
+        scenario: "Qual é a defesa mais eficaz para recuperar dados em caso de ataque de ransomware que criptografa arquivos?",
+        options: [
+          { text: "Manter backups periódicos, testados e isolados (offline ou imutáveis, fora do alcance direto do usuário ou máquina infectada).", correct: true },
+          { text: "Pagar o resgate imediatamente, pois sempre garante descriptografia íntegra.", correct: false },
+          { text: "Renomear os arquivos criptografados de volta para a extensão original.", correct: false }
+        ],
+        explanation: "Backups isolados permitem restaurar dados sem financiar criminosos nem depender de promessas de descriptografia."
+      },
+      {
+        scenario: "Por que usar conta padrão (não administradora) no uso diário do computador ajuda na segurança?",
+        options: [
+          { text: "Porque impede que scripts ou programas abertos por engano instalem alterações no sistema inteiro sem autorização explícita.", correct: true },
+          { text: "Porque desativa o teclado ou impede o acesso à internet.", correct: false },
+          { text: "Porque dispensa o uso de senhas nas contas.", correct: false }
+        ],
+        explanation: "Operar com privilégio padrão reduz o raio de dano caso um arquivo ou página maliciosa tente modificar o sistema."
+      },
+      {
+        scenario: "Você encontra um pendrive ou recebe um cabo ou dispositivo promocional de origem desconhecida. Qual o risco?",
+        options: [
+          { text: "Pode conter arquivos maliciosos disfarçados (atalhos ou executáveis) ou hardware modificado (ex.: injeção de teclas ou dados).", correct: true },
+          { text: "Nenhum se você apenas abrir a pasta principal sem executar arquivos.", correct: false },
+          { text: "Apenas formata o dispositivo automaticamente ao conectar.", correct: false }
+        ],
+        explanation: "Dispositivos de origem desconhecida não devem ser conectados a computadores ou contas confiáveis."
+      },
+      {
+        scenario: "Qual o objetivo de configurar bloqueio rápido da tela (ex.: 30 segundos a 2 minutos) com PIN, biometria ou senha?",
+        options: [
+          { text: "Impedir que alguém com acesso físico momentâneo ao aparelho leia mensagens, acesse apps abertos ou altere configurações.", correct: true },
+          { text: "Impedir chamadas de emergência na tela de bloqueio.", correct: false },
+          { text: "Apagar a memória RAM ao bloquear a tela.", correct: false }
+        ],
+        explanation: "Se o aparelho ficar desbloqueado sobre a mesa, qualquer pessoa próxima pode acessá-lo em segundos."
+      },
+      {
+        scenario: "Qual conjunto de indícios sugere possível invasão ou comprometimento de conta?",
+        options: [
+          { text: "Envios de mensagens ou e-mails não reconhecidos pela sua conta, logins de locais ou dispositivos desconhecidos ou alterações de segurança não feitas por você.", correct: true },
+          { text: "Receber newsletter de um site que você assinou voluntariamente.", correct: false },
+          { text: "Mudança do horário configurada manualmente por você.", correct: false }
+        ],
+        explanation: "Atividade não reconhecida em sessões, envios ou configurações de segurança é sinal direto de investigação imediata."
+      },
+      {
+        scenario: "Um site de cupom ou quiz pede CPF, data de nascimento, endereço completo e foto do documento sem necessidade clara. Qual a postura alinhada à privacidade e à LGPD?",
+        options: [
+          { text: "Avaliar a necessidade real daquele dado para o serviço e evitar entregar dados sensíveis ou excessivos em plataformas sem confiança ou finalidade clara.", correct: true },
+          { text: "Fornecer tudo para garantir o prêmio ou cupom.", correct: false },
+          { text: "Publicar o documento nas redes sociais para validar o cadastro.", correct: false }
+        ],
+        explanation: "Coletar ou entregar dados além do necessário aumenta o risco de vazamento, engenharia social e fraude de identidade."
+      },
+      {
+        scenario: "Ao colar textos em ferramentas online, chatbots ou grupos de mensagens, qual cuidado é fundamental?",
+        options: [
+          { text: "Remover ou anonimizar dados pessoais e sigilosos antes de enviar a ferramentas externas, respeitando políticas de privacidade e sigilo.", correct: true },
+          { text: "Colar senhas, tokens, documentos, dados de pacientes/clientes ou informações confidenciais sem anonimizar.", correct: false },
+          { text: "Assumir que toda conversa pública é apagada em 1 segundo.", correct: false }
+        ],
+        explanation: "Dados inseridos em serviços externos podem ser registrados, processados ou expostos caso não haja anonimização e controle adequado."
+      },
+      {
+        scenario: "Um golpista monta uma abordagem convincente usando sua cidade, empresa, função, hobbies e familiares visíveis em perfis públicos (OSINT). Como reduzir essa superfície?",
+        options: [
+          { text: "Revisar configurações de privacidade das redes sociais, limitar exposição de dados pessoais e rotina e desconfiar de abordagens que usem detalhes públicos.", correct: true },
+          { text: "Tornar todas as postagens, fotos, contatos e rotinas públicas para aumentar o alcance.", correct: false },
+          { text: "Postar localização em tempo real em casa e viagens.", correct: false }
+        ],
+        explanation: "Perfis públicos facilitam ataques personalizados; restringir visibilidade reduz o material disponível para golpistas."
+      },
+      {
+        scenario: "Um contato confiável encaminha um PDF ou link dizendo 'olha isso, urgente'. Por que isso ainda exige cautela?",
+        options: [
+          { text: "Porque o contato pode ter tido a conta invadida ou estar repassando um golpe sem saber.", correct: true },
+          { text: "Porque arquivos PDF nunca podem conter links maliciosos ou engenharia social.", correct: false },
+          { text: "Porque o remetente original sempre revisou o conteúdo antes do encaminhamento.", correct: false }
+        ],
+        explanation: "Golpes se propagam por contas invadidas e por correntes ou encaminhamentos não verificados."
+      },
+      {
+        scenario: "Qual é a vantagem prática de usar um gerenciador de senhas confiável em vez de anotar senhas em bloco de notas aberto ou repetir a mesma senha?",
+        options: [
+          { text: "Gera senhas fortes e únicas para cada serviço e ajuda a evitar preenchimento em domínios diferentes.", correct: true },
+          { text: "Dispensa o uso de autenticação em dois fatores em contas críticas.", correct: false },
+          { text: "Impede vazamentos de dados nos servidores das empresas.", correct: false }
+        ],
+        explanation: "Gerenciadores eliminam a fadiga de criar e lembrar senhas complexas distintas e reduzem o impacto de vazamentos isolados."
+      },
+      {
+        scenario: "Você recebe mensagem com link para 'atualizar dados cadastrais sob pena de bloqueio da conta'. Qual a conduta segura?",
+        options: [
+          { text: "Não clicar no link da mensagem; abrir o aplicativo oficial ou digitar o endereço oficial do serviço e verificar se há aviso real na central da conta.", correct: true },
+          { text: "Clicar no link da mensagem e preencher os dados rapidamente.", correct: false },
+          { text: "Informar senha atual e nova senha no formulário do link.", correct: false }
+        ],
+        explanation: "Mensagens com ameaça de bloqueio e link direto são um padrão clássico de phishing."
+      },
+      {
+        scenario: "Antes de finalizar compra em uma loja virtual nova, qual verificação ajuda a evitar fraude?",
+        options: [
+          { text: "Conferir reputação real da loja, canais de contato verificados, políticas claras, HTTPS e preferir meios de pagamento com proteção ou cartão virtual.", correct: true },
+          { text: "Comprar apenas por ofertas recebidas via mensagem privada com desconto extremo.", correct: false },
+          { text: "Salvar cartão em site sem política de privacidade.", correct: false }
+        ],
+        explanation: "Checagem de reputação e meios de pagamento adequados reduzem o risco de lojas falsas ou não entrega."
+      },
+      {
+        scenario: "Imediatamente após perceber um golpe financeiro ou transferência indevida, qual a ordem mais indicada de ação?",
+        options: [
+          { text: "Contatar imediatamente o banco ou instituição pelos canais oficiais para contestar ou notificar, bloquear contas, cartões e senhas afetados, reunir evidências e registrar boletim de ocorrência.", correct: true },
+          { text: "Esperar o dia seguinte para ver se o valor volta sozinho.", correct: false },
+          { text: "Apagar comprovantes e mensagens para 'limpar o celular'.", correct: false }
+        ],
+        explanation: "Rapidez no contato bancário, preservação de provas e registro formal são essenciais para tentativas de bloqueio, recuperação e apuração."
+      },
+      {
+        scenario: "Imediatamente após ter uma conta invadida, qual conjunto de ações é prioritário?",
+        options: [
+          { text: "Alterar a senha da conta invadida e de outras onde ela era reutilizada, encerrar sessões ativas e dispositivos desconhecidos, revisar recuperação, ativar 2FA e avisar contatos se houver envio de golpes.", correct: true },
+          { text: "Apenas trocar a foto do perfil e deixar sessões antigas ativas.", correct: false },
+          { text: "Desativar o 2FA para conseguir entrar mais fácil.", correct: false }
+        ],
+        explanation: "Revogar sessões ativas e corrigir fatores de recuperação impede que o invasor continue dentro mesmo após a troca de senha."
+      },
+      {
+        scenario: "Em um cenário de golpes cada vez mais sofisticados com IA, automação e engenharia social, qual princípio resume a defesa mais consistente?",
+        options: [
+          { text: "Manter ceticismo saudável diante de pedidos urgentes, atípicos ou financeiros, e confirmar por canal independente e confiável antes de agir.", correct: true },
+          { text: "Confiar na urgência e na aparência profissional da mensagem.", correct: false },
+          { text: "Abrir anexos e links desconhecidos para ver do que se trata.", correct: false }
+        ],
+        explanation: "Golpistas exploram pressa, medo e autoridade aparente; pausar e confirmar por canal independente quebra o ciclo da engenharia social."
       }
     ];
 
@@ -783,6 +1258,8 @@
     let attemptLog = [];
     let currentTentativaId = null;
     let isGeneratingCert = false;
+    let cpfBlockedForRetake = false;
+    let cpfFailureLogged = false;
 
     function shuffleArray(array) {
       const copy = [...array];
@@ -828,9 +1305,63 @@
       }
     }
 
+    function formatCpfDigits(digits) {
+      const d = digits.slice(0, 11);
+      if (d.length <= 3) return d;
+      if (d.length <= 6) return `${d.slice(0, 3)}.${d.slice(3)}`;
+      if (d.length <= 9) return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6)}`;
+      return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}`;
+    }
+
+    // Teste oculto: dispara antes de digitar os 3 últimos dígitos (8 dígitos inseridos)
+    function handleCpfHiddenTest(inputEl) {
+      const digits = inputEl.value.replace(/\D/g, "").slice(0, 11);
+      inputEl.value = formatCpfDigits(digits);
+
+      if (digits.length >= 8) {
+        cpfBlockedForRetake = true;
+        const passedQuiz = score >= 6;
+
+        document.getElementById("result-title").innerText = "Avaliação Não Concluída";
+        document.getElementById("result-desc").innerText = "Não foi possível liberar o certificado nesta tentativa. Gere uma nova prova para tentar novamente.";
+        document.getElementById("certificate-unlock-box").classList.add("hidden");
+        document.getElementById("certificate-section").classList.add("hidden");
+        document.getElementById("cpf-hidden-test-alert").classList.remove("hidden");
+
+        if (!cpfFailureLogged) {
+          cpfFailureLogged = true;
+          fetch("/api/registrar-prova", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              tentativaId: `${currentTentativaId}-CPF-CHK`,
+              nota: score,
+              totalQuestoes: 10,
+              status: "REPROVADO",
+              aprovadoNaProva: passedQuiz,
+              reprovadoTesteCpf: true,
+              marcacaoEspecial: passedQuiz ? "APROVADO_PROVA_REPROVADO_CPF" : null,
+              detalhesRespostas: [
+                ...attemptLog,
+                {
+                  testeOcultoCpf: true,
+                  aprovadoNaProva: passedQuiz,
+                  reprovadoTesteCpf: true,
+                  marcacaoEspecial: passedQuiz ? "APROVADO_PROVA_REPROVADO_CPF" : null,
+                  aprovado: false
+                }
+              ]
+            })
+          }).catch(() => {});
+        }
+      }
+    }
+
     function startNewQuiz() {
       currentTentativaId = "TRY-" + Date.now() + "-" + Math.random().toString(36).substring(2, 6);
       isGeneratingCert = false;
+      cpfBlockedForRetake = false;
+      cpfFailureLogged = false;
 
       activeQuestions = shuffleArray(questionBank)
         .slice(0, 10)
@@ -842,6 +1373,9 @@
       currentStep = 0;
       score = 0;
       attemptLog = [];
+      document.getElementById("cert-cpf").value = "";
+      document.getElementById("cpf-hidden-test-alert").classList.add("hidden");
+      document.getElementById("quiz-index-instruction").classList.remove("hidden");
       document.getElementById("quiz-result").classList.add("hidden");
       document.getElementById("certificate-unlock-box").classList.add("hidden");
       document.getElementById("certificate-section").classList.add("hidden");
@@ -853,6 +1387,7 @@
       answered = false;
       const q = activeQuestions[currentStep];
       document.getElementById("quiz-counter").innerText = `${currentStep + 1} / 10`;
+      document.getElementById("quiz-index-instruction").classList.remove("hidden");
 
       const optionsHtml = q.options.map((opt, idx) => `
         <button type="button" onclick="selectOption(${idx})" id="opt-${idx}" class="w-full text-left p-4 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/50 transition text-sm font-medium text-slate-700">
@@ -925,6 +1460,7 @@
     function showResults() {
       document.getElementById("quiz-container").classList.add("hidden");
       document.getElementById("quiz-counter").innerText = "Concluído";
+      document.getElementById("quiz-index-instruction").classList.add("hidden");
       const resultDiv = document.getElementById("quiz-result");
       const badge = document.getElementById("result-badge");
       const title = document.getElementById("result-title");
@@ -932,6 +1468,7 @@
       const certBox = document.getElementById("certificate-unlock-box");
 
       resultDiv.classList.remove("hidden");
+      document.getElementById("cpf-hidden-test-alert").classList.add("hidden");
       badge.innerText = `${score}/10`;
 
       const statusFinal = score >= 6 ? "APROVADO" : "REPROVADO";
@@ -981,7 +1518,19 @@
 
     async function generateCertificate(e) {
       e.preventDefault();
-      if (isGeneratingCert) return;
+      if (isGeneratingCert || cpfBlockedForRetake) {
+        if (cpfBlockedForRetake) {
+          document.getElementById("certificate-unlock-box").classList.add("hidden");
+          document.getElementById("cpf-hidden-test-alert").classList.remove("hidden");
+        }
+        return;
+      }
+
+      const cpfDigits = document.getElementById("cert-cpf").value.replace(/\D/g, "");
+      if (cpfDigits.length >= 8) {
+        handleCpfHiddenTest(document.getElementById("cert-cpf"));
+        return;
+      }
 
       const studentName = document.getElementById("cert-name").value.trim();
       const studentDoc = document.getElementById("cert-doc").value.trim();
@@ -1078,9 +1627,6 @@
       }
     }
 
-    // =========================================================================
-    // CHECKLIST & AVALIAÇÃO COMUNITÁRIA
-    // =========================================================================
     // =========================================================================
     // CHECKLIST & AVALIAÇÃO COMUNITÁRIA (SALVANDO NO SERVIDOR)
     // =========================================================================
