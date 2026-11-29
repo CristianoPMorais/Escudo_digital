@@ -65,14 +65,14 @@ async function writeDatabase(db) {
   // Grava na nuvem se estiver na Vercel com Upstash
   if (UPSTASH_URL && UPSTASH_TOKEN) {
     try {
-      await fetch(`${UPSTASH_URL}/set/${REDIS_KEY}`, {
+      await fetch(UPSTASH_URL, {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${UPSTASH_TOKEN}`,
-          "Content-Type": "application/json"
+            Authorization: `Bearer ${UPSTASH_TOKEN}`,
+            "Content-Type": "application/json"
         },
-        body: JSON.stringify(db)
-      });
+        body: JSON.stringify(["SET", REDIS_KEY, JSON.stringify(db)])
+        });
     } catch (err) {
       console.error("Erro ao gravar Upstash:", err);
     }
