@@ -1,0 +1,4 @@
+node_modules/
+dados_participacoes.json
+diplomas_pdf/
+.env

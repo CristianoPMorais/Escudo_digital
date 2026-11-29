@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Escudo Digital — Guia Interativo e Certificação Anti-Golpes</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .font-serif-diploma { font-family: 'Playfair Display', serif; }
+    .fade-in { animation: fadeIn 0.35s ease-in-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 0;
+      }
+      body * {
+        visibility: hidden;
+      }
+      #certificate-print-area, #certificate-print-area * {
+        visibility: visible;
+      }
+      #certificate-print-area {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        margin: 0 !important;
+        padding: 24px !important;
+        background: white !important;
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-emerald-200">
+  <!-- MODAL DE ACESSO RESTRITO (SENHAS: Fred&Julie1 e Fred&Julie2) -->
+  <div id="admin-access-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 fade-in">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-sm w-full p-6">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+        <h3 class="text-base font-bold text-slate-900">Acesso Restrito • Coordenação</h3>
+        <button type="button" onclick="closeAdminModal()" class="text-slate-400 hover:text-slate-700 text-sm font-bold">✕</button>
+      </div>
+      <form onsubmit="handleAdminAccess(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Senha de Acesso</label>
+          <input type="password" id="admin-password-input" required placeholder="Digite a senha..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600 text-sm">
+        </div>
+        <p id="admin-modal-error" class="hidden text-xs font-semibold text-rose-600">Senha incorreta. Tente novamente.</p>
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="closeAdminModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">
+            Cancelar
+          </button>
+          <button type="submit" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-5 py-2.5 rounded-xl transition">
+            Acessar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <!-- Cabeçalho -->
+  <header class="bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 text-white py-10 px-4 shadow-lg">
+    <div class="max-w-3xl mx-auto text-center">
+      <span class="inline-block bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-xs font-semibold px-3 py-1 rounded-full mb-4 tracking-wide uppercase">
+        Projeto de Extensão Comunitária • Educação & Segurança Digital
+      </span>
+      <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight mb-3">
+        Escudo Digital: Guia Anti-Golpes
+      </h1>
+      <p class="text-slate-300 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed mb-6">
+        Avalie seus conhecimentos em 10 cenários reais sorteados de um banco de 50 casos. Alcance <strong>nota 6,0 ou superior</strong> para emitir seu <strong>Certificado de Conclusão</strong>.
+      </p>
+      <button type="button" onclick="toggleSecondCopyModal()" class="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-semibold px-4 py-2 rounded-xl transition">
+        Já fui aprovado(a) • Emitir 2ª Via de Certificado
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 py-8 space-y-10">
+
+    <!-- PAINEL DE SEGUNDA VIA (Oculto inicialmente) -->
+    <section id="second-copy-panel" class="hidden bg-white rounded-2xl shadow-md border border-amber-300 p-6 sm:p-8 fade-in">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+        <h2 class="text-lg font-bold text-slate-900">Emitir 2ª Via do Certificado</h2>
+        <button type="button" onclick="toggleSecondCopyModal()" class="text-xs font-semibold text-slate-500 hover:text-slate-800">Fechar ✕</button>
+      </div>
+      <p class="text-sm text-slate-600 mb-4">
+        Digite o <strong>Código de Autenticação</strong> (ex: <code class="bg-slate-100 px-1.5 py-0.5 rounded">ESC-A1B2C3</code>) ou o <strong>Nome Completo</strong> usado na emissão:
+      </p>
+      <form onsubmit="fetchSecondCopy(event)" class="flex flex-col sm:flex-row gap-3">
+        <input type="text" id="second-copy-input" required placeholder="Código ESC-... ou Nome Completo" class="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500 text-sm">
+        <button type="submit" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-6 py-2.5 rounded-xl transition text-sm">
+          Buscar Diploma
+        </button>
+      </form>
+      <p id="second-copy-msg" class="text-xs mt-3 hidden"></p>
+    </section>
+
+    <!-- SEÇÃO 1: SIMULADOR / AVALIAÇÃO -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-6">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">1. Avaliação Prática: Você cairia nesse golpe?</h2>
+          <p class="text-sm text-slate-500">Prova dinâmica com 10 questões sorteadas (Nota mínima para certificado: 6,0).</p>
+        </div>
+        <span id="quiz-counter" class="text-xs font-bold bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg shrink-0">
+          1 / 10
+        </span>
+      </div>
+
+      <div id="quiz-container" class="fade-in"></div>
+
+      <!-- Resultado Final do Quiz -->
+      <div id="quiz-result" class="hidden text-center py-4 fade-in">
+        <div id="result-badge" class="inline-flex items-center justify-center w-20 h-20 rounded-full text-2xl font-extrabold mb-4"></div>
+        <h3 id="result-title" class="text-2xl font-bold text-slate-900 mb-2"></h3>
+        <p id="result-desc" class="text-slate-600 max-w-lg mx-auto mb-6"></p>
+
+        <!-- Formulário de Emissão de Certificado (só aparece se nota >= 6) -->
+        <div id="certificate-unlock-box" class="hidden max-w-md mx-auto bg-emerald-50/80 border border-emerald-200 rounded-2xl p-6 text-left mb-6">
+          <h4 class="font-bold text-emerald-950 text-base mb-1">Emitir Certificado Digital (Modelo Diploma)</h4>
+          <p class="text-xs text-emerald-800 mb-4">Preencha seus dados exatamente como deseja que apareçam no documento:</p>
+          <form onsubmit="generateCertificate(event)" class="space-y-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nome Completo *</label>
+              <input type="text" id="cert-name" required placeholder="Ex: Ana Paula Ferreira da Silva" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600 text-sm bg-white">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">CPF ou Cidade/UF (Opcional)</label>
+              <input type="text" id="cert-doc" placeholder="Ex: 000.000.000-00 ou Goiânia - GO" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600 text-sm bg-white">
+            </div>
+            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-5 rounded-xl transition shadow-sm text-sm">
+              Gerar Meu Certificado Agora
+            </button>
+          </form>
+        </div>
+
+        <button type="button" onclick="startNewQuiz()" class="bg-slate-800 hover:bg-slate-900 text-white font-semibold px-6 py-3 rounded-xl transition text-sm">
+          Gerar Nova Prova (10 Novas Questões)
+        </button>
+      </div>
+    </section>
+
+    <!-- ÁREA DO CERTIFICADO GERADO -->
+    <section id="certificate-section" class="hidden fade-in">
+      <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 sm:p-5 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Certificado Digital Emitido</h3>
+          <p class="text-xs text-slate-600 mt-0.5">
+            Código para 2ª via:
+            <strong id="top-diploma-code" class="font-mono text-sm bg-white border border-emerald-300 text-emerald-900 px-2.5 py-0.5 rounded select-all">ESC-000000</strong>
+            <button type="button" onclick="copyDiplomaCode()" class="ml-1.5 text-xs font-semibold text-emerald-700 underline hover:text-emerald-900">Copiar código</button>
+            <span id="code-copied-badge" class="hidden ml-1 text-xs font-bold text-emerald-700">✓ Copiado!</span>
+          </p>
+        </div>
+        <a id="download-pdf-link" href="#" target="_blank" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-5 py-3 rounded-xl shadow-sm transition text-sm text-center shrink-0">
+          Baixar PDF / Imprimir Certificado
+        </a>
+      </div>
+
+      <!-- Visualização do Diploma na Tela -->
+      <div id="certificate-print-area" class="bg-white p-3 sm:p-6 rounded-2xl shadow-md border border-slate-200 overflow-x-auto">
+        <div class="min-w-[680px] border-[10px] border-double border-slate-800 p-8 sm:p-10 relative bg-gradient-to-b from-amber-50/30 via-white to-slate-50 text-center">
+          <div class="absolute top-3 left-3 w-6 h-6 border-t-2 border-l-2 border-amber-600"></div>
+          <div class="absolute top-3 right-3 w-6 h-6 border-t-2 border-r-2 border-amber-600"></div>
+          <div class="absolute bottom-3 left-3 w-6 h-6 border-b-2 border-l-2 border-amber-600"></div>
+          <div class="absolute bottom-3 right-3 w-6 h-6 border-b-2 border-r-2 border-amber-600"></div>
+
+          <p class="text-xs font-bold tracking-[0.25em] text-amber-700 uppercase mb-2">
+            Projeto de Extensão Universitária • Inclusão e Cidadania Digital
+          </p>
+          <h2 class="font-serif-diploma text-3xl sm:text-4xl font-bold text-slate-900 tracking-wide uppercase mb-5">
+            Certificado de Conclusão
+          </h2>
+
+          <p class="text-sm text-slate-600 mb-3">Certificamos, para os devidos fins, que</p>
+
+          <p id="diploma-student-name" class="font-serif-diploma italic text-2xl sm:text-3xl font-bold text-emerald-900 border-b-2 border-amber-500/60 inline-block px-8 pb-1 mb-2">
+            Nome do Participante
+          </p>
+          <p id="diploma-student-doc" class="text-xs text-slate-500 font-medium mb-4"></p>
+
+          <p class="text-sm text-slate-700 max-w-2xl mx-auto leading-relaxed mb-6">
+            concluiu com êxito o programa interativo <strong>Escudo Digital: Prevenção contra Golpes Virtuais e Engenharia Social</strong>, obtendo aproveitamento de <strong id="diploma-score" class="text-slate-900">10,0</strong> na avaliação prática de segurança da informação, com carga horária equivalente a <strong>2 horas</strong>.
+          </p>
+
+          <div class="flex items-end justify-between max-w-xl mx-auto pt-4 border-t border-slate-200 text-xs text-slate-600">
+            <div class="text-left">
+              <p id="diploma-date" class="font-semibold text-slate-800">Data de emissão</p>
+              <p id="diploma-code" class="text-[11px] font-mono text-slate-500 mt-0.5">Autenticação: ESC-000000</p>
+            </div>
+
+            <div class="text-center">
+              <div class="w-48 border-b border-slate-400 mb-1 mx-auto"></div>
+              <p class="font-bold text-slate-800">Coordenação do Projeto</p>
+              <p class="text-[11px] text-slate-500">Ciência da Computação • Extensão Comunitária</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEÇÃO 2: CHECKLIST PRÁTICO -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4 mb-6">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">2. Checklist de Blindagem Rápida</h2>
+          <p class="text-sm text-slate-500">Marque os itens que você já ativou no seu celular:</p>
+        </div>
+        <span id="checklist-progress-text" class="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg self-start sm:self-auto">
+          0% protegido
+        </span>
+      </div>
+
+      <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden mb-6">
+        <div id="checklist-bar" class="bg-emerald-500 h-full transition-all duration-300" style="width: 0%"></div>
+      </div>
+
+      <div class="space-y-3" id="checklist-items">
+        <label class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+          <input type="checkbox" class="mt-1 w-4 h-4 accent-emerald-600 rounded" onchange="updateChecklist()">
+          <div>
+            <span class="font-semibold text-slate-800 block">Confirmação em Duas Etapas no WhatsApp</span>
+            <span class="text-xs text-slate-500">WhatsApp &gt; Configurações &gt; Conta &gt; Confirmação em duas etapas (crie um PIN de 6 dígitos).</span>
+          </div>
+        </label>
+
+        <label class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+          <input type="checkbox" class="mt-1 w-4 h-4 accent-emerald-600 rounded" onchange="updateChecklist()">
+          <div>
+            <span class="font-semibold text-slate-800 block">Foto de Perfil restrita a "Meus Contatos"</span>
+            <span class="text-xs text-slate-500">Impede que golpistas copiem sua foto para criar perfis falsos pedindo dinheiro à família.</span>
+          </div>
+        </label>
+
+        <label class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+          <input type="checkbox" class="mt-1 w-4 h-4 accent-emerald-600 rounded" onchange="updateChecklist()">
+          <div>
+            <span class="font-semibold text-slate-800 block">Limite Noturno e Diário do Pix Ajustado</span>
+            <span class="text-xs text-slate-500">Configure no app do banco um teto baixo para transferências rápidas e horário noturno (20h às 6h).</span>
+          </div>
+        </label>
+
+        <label class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+          <input type="checkbox" class="mt-1 w-4 h-4 accent-emerald-600 rounded" onchange="updateChecklist()">
+          <div>
+            <span class="font-semibold text-slate-800 block">Regra da Ligação de Confirmação</span>
+            <span class="text-xs text-slate-500">Nunca transfira valores por pedido de texto sem antes fazer uma ligação de voz ou vídeo para a pessoa.</span>
+          </div>
+        </label>
+      </div>
+    </section>
+
+    <!-- SEÇÃO 3: AVALIAÇÃO COMUNITÁRIA -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+      <h2 class="text-xl font-bold text-slate-900 mb-1">3. Avaliação Comunitária do Projeto</h2>
+      <p class="text-sm text-slate-500 mb-6">
+        Deixe seu depoimento sobre a experiência com o simulador para compor os indicadores de impacto social deste projeto acadêmico.
+      </p>
+
+      <form id="feedback-form" onsubmit="submitFeedback(event)" class="space-y-4">
+        <div>
+          <label class="block text-sm font-semibold text-slate-700 mb-1">Seu Nome e Cidade (opcional)</label>
+          <input type="text" id="fb-name" placeholder="Ex: Carlos Eduardo — Goiânia/GO" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold text-slate-700 mb-1">Como você avalia a utilidade deste guia?</label>
+          <select id="fb-rating" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm bg-white">
+            <option value="Excelente! Aprendi a identificar golpes novos.">Excelente! Aprendi a identificar golpes novos.</option>
+            <option value="Muito bom! Reforçou meus cuidados digitais.">Muito bom! Reforçou meus cuidados digitais.</option>
+            <option value="Ótimo material para compartilhar com familiares.">Ótimo material para compartilhar com familiares.</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold text-slate-700 mb-1">Deixe um breve depoimento:</label>
+          <textarea id="fb-comment" rows="2" required placeholder="Ex: Muito didático, consegui tirar nota 8 e já baixei meu certificado!" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm"></textarea>
+        </div>
+
+        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-6 rounded-xl transition shadow-sm">
+          Registrar Avaliação
+        </button>
+      </form>
+
+      <div id="feedback-success" class="hidden mt-6 p-5 bg-emerald-50 border border-emerald-200 rounded-xl fade-in">
+        <p class="font-bold text-emerald-900 mb-1">Avaliação registrada com sucesso!</p>
+        <p id="feedback-preview" class="text-sm text-emerald-800 italic mb-4"></p>
+        <button type="button" onclick="copyFeedbackToWhatsApp()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-4 py-2 rounded-lg transition">
+          Copiar depoimento para compartilhar no WhatsApp
+        </button>
+        <span id="copy-status" class="text-xs text-emerald-700 font-medium ml-2 hidden">Copiado!</span>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="max-w-3xl mx-auto px-4 py-8 text-center text-xs text-slate-500 border-t border-slate-200 mt-8">
+    <p class="font-semibold text-slate-700">Atividade Extensionista — Graduação em Ciência da Computação</p>
+    <p class="mt-1">Ação Aberta à Comunidade • Inclusão Digital e Prevenção a Fraudes Cibernéticas</p>
+    <p class="mt-1">Alinhado aos Objetivos de Desenvolvimento Sustentável (ODS 4 e ODS 16 — ONU)</p>
+
+    <div class="mt-4">
+      <button type="button" onclick="openAdminModal()" class="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-400 hover:text-slate-700 border border-slate-200 hover:border-slate-300 bg-white px-3 py-1.5 rounded-lg transition">
+        Área Administrativa
+      </button>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // BANCO DE DADOS COM 50 QUESTÕES REAIS DE SEGURANÇA DIGITAL
+    // =========================================================================
+    const questionBank = [
+      {
+        scenario: "Você recebe mensagem no WhatsApp de um número desconhecido com a foto do seu filho(a) dizendo: 'Oi, troquei de número. Preciso pagar uma conta urgente hoje, faz um Pix nessa chave aqui e amanhã te devolvo.'",
+        options: [
+          { text: "Ligo imediatamente para o número antigo da pessoa ou faço chamada de vídeo antes de transferir.", correct: true },
+          { text: "Faço o Pix rápido para ajudar, já que a foto de perfil é igual.", correct: false },
+          { text: "Peço o CPF da chave Pix e transfiro metade do valor.", correct: false }
+        ],
+        explanation: "Golpe do 'Número Novo'. Golpistas copiam fotos públicas do WhatsApp/Instagram. Sempre ligue para o número antigo ou confirme por vídeo."
+      },
+      {
+        scenario: "Um suposto organizador de um evento ou pesquisa liga e diz: 'Para confirmar sua presença VIP, vou te mandar um código de 6 dígitos por SMS. Me fale esse número agora.'",
+        options: [
+          { text: "Não informo o código: esse SMS é o código de ativação para clonar meu WhatsApp em outro celular.", correct: true },
+          { text: "Informo o código rapidamente para garantir o convite.", correct: false },
+          { text: "Passo apenas os 3 primeiros dígitos para testar.", correct: false }
+        ],
+        explanation: "Jamais compartilhe códigos de 6 dígitos recebidos por SMS. É assim que criminosos sequestram contas de WhatsApp."
+      },
+      {
+        scenario: "Você anuncia um sofá ou celular em um site de classificados. Um comprador entra em contato dizendo que vai mandar um motorista de aplicativo buscar o item e envia um 'comprovante de Pix agendado' ou pede uma 'taxa de liberação da plataforma'.",
+        options: [
+          { text: "Só libero o produto após conferir o dinheiro efetivamente creditado no extrato do meu aplicativo bancário.", correct: true },
+          { text: "Entrego o item ao motorista assim que recebo a foto do comprovante no WhatsApp.", correct: false },
+          { text: "Pago a taxa de liberação para receber o valor da venda.", correct: false }
+        ],
+        explanation: "Comprovantes em imagem são facilmente editados e Pix agendado pode ser cancelado. Confira sempre o saldo real no app do banco."
+      },
+      {
+        scenario: "Um amigo manda mensagem no WhatsApp pedindo dinheiro emprestado via Pix para uma chave em nome de um terceiro desconhecido, alegando que 'a conta dele bloqueou'.",
+        options: [
+          { text: "Desconfio na hora: o WhatsApp dele pode ter sido clonado. Ligo por telefone comum para confirmar.", correct: true },
+          { text: "Transfiro para a chave do terceiro para não deixá-lo na mão.", correct: false },
+          { text: "Pergunto por texto se é ele mesmo; se disser que sim, transfiro.", correct: false }
+        ],
+        explanation: "Se o WhatsApp foi invadido, quem responde o texto é o próprio golpista. A confirmação precisa ser por voz fora do chat."
+      },
+      {
+        scenario: "Você recebe um áudio no WhatsApp que parece exatamente a voz de um familiar pedindo dinheiro urgente.",
+        options: [
+          { text: "Faço uma chamada de vídeo ou pergunto algo que só a família saberia, pois golpistas já usam Inteligência Artificial para clonar vozes.", correct: true },
+          { text: "Se tem áudio com a voz da pessoa, é 100% seguro transferir.", correct: false },
+          { text: "Peço para mandar outro áudio repetindo o pedido.", correct: false }
+        ],
+        explanation: "Ferramentas de IA conseguem clonar vozes a partir de poucos segundos de áudio extraídos de redes sociais."
+      },
+      {
+        scenario: "Ao configurar sua privacidade no WhatsApp, qual é a configuração mais recomendada para evitar que criminosos usem sua imagem em golpes?",
+        options: [
+          { text: "Deixar 'Foto do perfil' visível apenas para 'Meus contatos' e ativar a Confirmação em Duas Etapas.", correct: true },
+          { text: "Deixar a foto visível para 'Todos' para facilitar a identificação.", correct: false },
+          { text: "Desativar a confirmação de leitura (ticks azuis), pois isso bloqueia clonagem.", correct: false }
+        ],
+        explanation: "Restringir a foto a 'Meus contatos' impede que estranhos baixem sua imagem para criar contas falsas."
+      },
+      {
+        scenario: "Você entra em um grupo de WhatsApp de promoções ou investimentos e o administrador manda mensagem no privado oferecendo uma vaga exclusiva mediante depósito inicial.",
+        options: [
+          { text: "Ignoro e bloqueio: grupos abertos são frequentemente usados por golpistas para abordar vítimas no privado.", correct: true },
+          { text: "Aceito porque ele é administrador do grupo.", correct: false },
+          { text: "Envio meus documentos para verificar se a vaga é real.", correct: false }
+        ],
+        explanation: "Golpistas criam grupos falsos com participantes robôs elogiando os ganhos para convencer novos membros."
+      },
+      {
+        scenario: "Alguém liga dizendo ser do suporte técnico do WhatsApp informando que sua conta será banida em 10 minutos se você não confirmar um código enviado por e-mail.",
+        options: [
+          { text: "Desligo imediatamente: o WhatsApp nunca liga para usuários nem pede códigos por telefone.", correct: true },
+          { text: "Leio o código do e-mail para evitar perder minhas conversas.", correct: false },
+          { text: "Passo minha senha do banco para provar identidade.", correct: false }
+        ],
+        explanation: "O suporte do WhatsApp nunca entra em contato por ligação telefônica."
+      },
+      {
+        scenario: "Você encontra um perfil no Instagram de uma loja conhecida com 50 mil seguidores vendendo iPhones pela metade do preço, mas os comentários das fotos estão desativados e só aceitam Pix.",
+        options: [
+          { text: "Não compro: perfis invadidos ou falsos compram seguidores e bloqueiam comentários para esconder reclamações de vítimas.", correct: true },
+          { text: "Compro rápido antes que acabe o estoque.", correct: false },
+          { text: "Peço desconto adicional no Pix.", correct: false }
+        ],
+        explanation: "Comentários bloqueados + preço muito abaixo do mercado + pagamento exclusivo via Pix são sinais clássicos de loja falsa."
+      },
+      {
+        scenario: "Um conhecido manda um link no WhatsApp: 'Olha essa foto sua que postaram nesse site!' seguido de um endereço estranho.",
+        options: [
+          { text: "Não clico: o perfil do conhecido foi comprometido e o link instala vírus ou rouba senhas.", correct: true },
+          { text: "Clico imediatamente para ver que foto é essa.", correct: false },
+          { text: "Encaminho o link para outros amigos perguntando se conhecem.", correct: false }
+        ],
+        explanation: "Iscas de curiosidade ('olha você nessa foto') são usadas para espalhar malware automaticamente."
+      },
+      {
+        scenario: "Alguém liga dizendo ser da Central de Segurança do seu banco: 'Detectamos uma compra suspeita de R$ 3.200 no seu cartão. Para cancelar, acesse o app e faça um Pix de estorno.'",
+        options: [
+          { text: "Desligo na hora, aguardo 1 minuto e ligo para o número oficial atrás do meu cartão (de outro telefone, se possível).", correct: true },
+          { text: "Sigo as instruções do atendente para bloquear a compra o quanto antes.", correct: false },
+          { text: "Faço o Pix de estorno apenas se o atendente souber meu CPF.", correct: false }
+        ],
+        explanation: "Bancos NUNCA pedem para você fazer transferências ou Pix para 'cancelar' ou 'estornar' compras."
+      },
+      {
+        scenario: "O falso atendente do banco pede para você desligar a ligação e ligar você mesmo para o 0800 do cartão, mas mantém a linha dele presa no seu celular fixo ou smartphone.",
+        options: [
+          { text: "Encerro a chamada completamente, espero alguns minutos ou uso outro aparelho antes de discar para o banco.", correct: true },
+          { text: "Disco o 0800 na mesma hora sem desligar.", correct: false },
+          { text: "Acredito que é seguro porque fui eu quem discou.", correct: false }
+        ],
+        explanation: "No golpe da 'linha presa', o golpista simula o som de discagem e continua na linha fingindo ser o novo atendente."
+      },
+      {
+        scenario: "Um suposto técnico do banco pede para você instalar um aplicativo chamado AnyDesk, TeamViewer ou 'Módulo de Segurança' no celular para corrigir uma falha na conta.",
+        options: [
+          { text: "Recuso imediatamente: esses aplicativos dão controle total da tela do meu celular ao criminoso.", correct: true },
+          { text: "Instalo o app para o técnico resolver o problema.", correct: false },
+          { text: "Instalo e digito minha senha bancária enquanto ele assiste.", correct: false }
+        ],
+        explanation: "Apps de acesso remoto permitem que o golpista veja suas senhas e faça transferências direto do seu aparelho."
+      },
+      {
+        scenario: "Você recebe um SMS do mesmo remetente onde chegam mensagens reais do seu banco dizendo: 'Compra aprovada de R$ 4.500,00. Caso não reconheça, ligue para 0800-XXX-XXXX'.",
+        options: [
+          { text: "Não ligo para o número do SMS: golpistas usam ferramentas para mascarar o remetente (SMS Spoofing). Abro o app oficial do banco para conferir.", correct: true },
+          { text: "Ligo imediatamente para o 0800 informado no SMS.", correct: false },
+          { text: "Respondo o SMS com a palavra CANCELAR.", correct: false }
+        ],
+        explanation: "Criminosos conseguem inserir mensagens falsas dentro da mesma conversa de SMS legítima do banco. Nunca ligue para telefones enviados por mensagem."
+      },
+      {
+        scenario: "Ao pagar com cartão físico em uma máquina de entregas ou ambulante, o visor da maquininha está quebrado ou escuro e o entregador pede para você digitar a senha mesmo assim.",
+        options: [
+          { text: "Não digito a senha sem enxergar claramente o valor exato na tela da maquininha.", correct: true },
+          { text: "Digito a senha confiando no valor falado pelo entregador.", correct: false },
+          { text: "Entrego o cartão e digo a senha em voz alta.", correct: false }
+        ],
+        explanation: "Golpe da maquininha com visor danificado: o fraudador digita um valor muito maior (ex: R$ 2.500 em vez de R$ 25,00)."
+      },
+      {
+        scenario: "Na entrega de um pedido de delivery, o entregador diz que houve erro na cobrança do aplicativo e pede para passar uma 'taxa extra de R$ 5,00' na maquininha dele.",
+        options: [
+          { text: "Recuso o pagamento fora do aplicativo oficial e entro em contato com o suporte da plataforma.", correct: true },
+          { text: "Pago os R$ 5,00 por aproximação para liberar o lanche.", correct: false },
+          { text: "Passo o cartão na máquina dele para evitar discussão.", correct: false }
+        ],
+        explanation: "Apps de delivery proíbem cobranças extras na entrega. A maquininha geralmente está adulterada para clonar ou cobrar valores altos."
+      },
+      {
+        scenario: "Você recebe uma notificação no app do banco informando que recebeu um Pix por engano de R$ 500,00, e logo depois alguém manda mensagem pedindo para devolver para uma OUTRA chave Pix diferente da conta que enviou.",
+        options: [
+          { text: "Uso exclusivamente a função oficial 'Devolver Pix' dentro do extrato do banco, que retorna o dinheiro para a exata conta de origem.", correct: true },
+          { text: "Faço um novo Pix para a chave que a pessoa pediu no WhatsApp.", correct: false },
+          { text: "Saco o dinheiro e entrego pessoalmente.", correct: false }
+        ],
+        explanation: "Golpe do Pix Errado + MED: o golpista pede devolução para outra conta e aciona o Mecanismo Especial de Devolução no banco, tirando o valor duas vezes."
+      },
+      {
+        scenario: "Qual medida preventiva reduz drasticamente o prejuízo financeiro caso seu celular seja roubado desbloqueado na rua?",
+        options: [
+          { text: "Reduzir os limites diários e noturnos de Pix/TED nos aplicativos bancários e não salvar senhas no bloco de notas.", correct: true },
+          { text: "Deixar o saldo todo na conta corrente para facilitar movimentações.", correct: false },
+          { text: "Anotar todas as senhas em uma foto na galeria do celular.", correct: false }
+        ],
+        explanation: "Limites baixos de Pix travam transferências imediatas em caso de roubo ou sequestro relâmpago."
+      },
+      {
+        scenario: "Você recebe um e-mail informando que ganhou 'Pontos Livelo / Milhas expirando hoje' e um botão 'Resgatar agora' que pede os dados do cartão de crédito e código CVV.",
+        options: [
+          { text: "Apago o e-mail: programas de pontos legítimos não pedem senha ou CVV por links de e-mail.", correct: true },
+          { text: "Preencho os dados do cartão para não perder os pontos.", correct: false },
+          { text: "Uso um cartão adicional da família para resgatar.", correct: false }
+        ],
+        explanation: "Golpe dos pontos expirando: rouba os dados completos do cartão para compras online fraudulentas."
+      },
+      {
+        scenario: "Ao acessar o Internet Banking pelo computador, você pesquisa o nome do banco no Google e clica no primeiro link marcado como 'Patrocinado'.",
+        options: [
+          { text: "Evito links patrocinados para bancos: digito diretamente o endereço oficial no navegador ou uso apenas o aplicativo oficial.", correct: true },
+          { text: "Clico sempre no primeiro resultado patrocinado porque o Google verifica tudo.", correct: false },
+          { text: "Digito minha senha mesmo se o cadeado do navegador estiver com alerta.", correct: false }
+        ],
+        explanation: "Golpistas pagam anúncios no Google para colocar páginas falsas de bancos no topo das buscas."
+      },
+      {
+        scenario: "Chega um SMS dizendo: 'Seu pacote foi taxado na alfândega. Regularize em 2 horas para evitar devolução: correios-taxa-brasil.net'",
+        options: [
+          { text: "Ignoro o link e consulto o código de rastreio diretamente no site ou app oficial dos Correios (correios.com.br).", correct: true },
+          { text: "Clico no link e pago o Pix para liberar a entrega.", correct: false },
+          { text: "Respondo o SMS com meu CPF para consultar.", correct: false }
+        ],
+        explanation: "Links enviados por SMS com urgência e domínios fora de 'correios.com.br' são páginas falsas para roubar pagamentos."
+      },
+      {
+        scenario: "Você recebe uma mensagem dizendo que tem 'Valores a Receber' esquecidos no Banco Central e um link 'valores-bc-resgate.com' pedindo login Gov.br.",
+        options: [
+          { text: "Não clico: a consulta oficial de Valores a Receber só existe no site oficial 'valoresareceber.bcb.gov.br'.", correct: true },
+          { text: "Faço login com minha senha Gov.br no link enviado.", correct: false },
+          { text: "Pago a taxa de transferência para liberar o saldo.", correct: false }
+        ],
+        explanation: "O Banco Central nunca envia links por WhatsApp ou SMS nem cobra taxas para liberar valores esquecidos."
+      },
+      {
+        scenario: "Um e-mail supostamente da Receita Federal informa 'Irregularidade no seu CPF — Clique aqui para baixar a intimação.zip'.",
+        options: [
+          { text: "Excluo imediatamente: a Receita Federal não envia intimações com arquivos compactados (.zip ou .exe) por e-mail.", correct: true },
+          { text: "Baixo e executo o arquivo no computador para ler a intimação.", correct: false },
+          { text: "Encaminho o arquivo para o grupo da família.", correct: false }
+        ],
+        explanation: "Arquivos .zip ou .exe anexados em e-mails fiscais contêm trojans bancários que infectam o computador."
+      },
+      {
+        scenario: "Você recebe um alerta no WhatsApp dizendo que sua CNH foi suspensa e um link 'detran-regulariza-online.org' para pagar multa com desconto.",
+        options: [
+          { text: "Desconfio e consulto diretamente no aplicativo oficial 'Carteira Digital de Trânsito' ou site '.gov.br' do Detran.", correct: true },
+          { text: "Pago o boleto do link para aproveitar o desconto.", correct: false },
+          { text: "Envio foto da minha CNH no chat para verificarem.", correct: false }
+        ],
+        explanation: "Sites oficiais do governo brasileiro terminam sempre em '.gov.br'."
+      },
+      {
+        scenario: "Qual detalhe técnico ajuda a identificar imediatamente um site falso (Phishing) mesmo quando o visual é idêntico ao original?",
+        options: [
+          { text: "O endereço (URL) na barra do navegador possui letras trocadas, palavras extras ou terminação estranha (ex: 'itau-seguranca.xyz').", correct: true },
+          { text: "O site possui cores fortes e imagens em alta definição.", correct: false },
+          { text: "O site demora menos de 2 segundos para carregar.", correct: false }
+        ],
+        explanation: "A aparência de uma página pode ser copiada em segundos, mas o domínio oficial não pode ser registrado por terceiros."
+      },
+      {
+        scenario: "Você recebe um e-mail da 'Netflix' ou 'Prime Video' dizendo que sua assinatura foi suspensa por falha no pagamento e pedindo para atualizar o cartão pelo link.",
+        options: [
+          { text: "Fecho o e-mail e abro diretamente o aplicativo ou site oficial do streaming para verificar se há alguma pendência real.", correct: true },
+          { text: "Clico no botão 'Atualizar Cartão' dentro do e-mail.", correct: false },
+          { text: "Respondo o e-mail com os números do cartão.", correct: false }
+        ],
+        explanation: "Sempre acesse sua conta digitando o endereço oficial no navegador, nunca por links de cobrança em e-mails."
+      },
+      {
+        scenario: "Um QR Code aparece na tela da TV durante uma transmissão pirata ou em um cartaz colado por cima de um totem de estacionamento.",
+        options: [
+          { text: "Evito escanear QR Codes de fontes duvidosas e sempre confiro o nome do destinatário antes de confirmar qualquer Pix.", correct: true },
+          { text: "Escaneio e pago sem ler o nome do recebedor.", correct: false },
+          { text: "QR Code não pode redirecionar para sites maliciosos.", correct: false }
+        ],
+        explanation: "QR Codes são apenas links disfarçados e podem levar a páginas falsas ou chaves Pix de golpistas."
+      },
+      {
+        scenario: "Você recebe uma proposta de emprego por WhatsApp para 'ganhar R$ 300 por dia curtindo vídeos no YouTube/TikTok', mas depois pedem um depósito para 'desbloquear tarefas VIP'.",
+        options: [
+          { text: "Saio imediatamente: é o golpe da 'Tarefa Premiada', onde pagam pequenas quantias no início para roubar valores altos depois.", correct: true },
+          { text: "Deposito R$ 500 para liberar as tarefas de maior ganho.", correct: false },
+          { text: "Chamo amigos para entrarem no esquema.", correct: false }
+        ],
+        explanation: "Nenhum emprego legítimo exige que o trabalhador pague dinheiro para trabalhar ou liberar comissões."
+      },
+      {
+        scenario: "Ao baixar um aplicativo fora da loja oficial (um arquivo .APK enviado por WhatsApp para assistir TV grátis), seu celular pede permissão de 'Acessibilidade'.",
+        options: [
+          { text: "Não instalo nem concedo permissão de Acessibilidade: isso permite que o app leia sua tela e clique nos seus bancos sozinho.", correct: true },
+          { text: "Aceito todas as permissões para o app funcionar.", correct: false },
+          { text: "Instalo apenas no celular onde tenho meus bancos.", correct: false }
+        ],
+        explanation: "Permissões de Acessibilidade em apps piratas são a principal porta de entrada para invasões remotas em celulares Android."
+      },
+      {
+        scenario: "Você recebe uma mensagem dizendo: 'Você foi selecionado para o Auxílio/Vale-Gás! Cadastre sua chave Pix aqui para receber hoje'.",
+        options: [
+          { text: "Não preencho: benefícios sociais do governo não são solicitados por links de WhatsApp.", correct: true },
+          { text: "Preencho CPF, data de nascimento e senha do banco.", correct: false },
+          { text: "Compartilho em 5 grupos para liberar o cadastro.", correct: false }
+        ],
+        explanation: "Correntes que pedem compartilhamento em grupos para liberar benefícios são sempre coleta de dados ou fraude."
+      },
+      {
+        scenario: "Na hora de pagar um boleto recebido por WhatsApp ou e-mail, você nota que o nome do beneficiário final na tela do banco é de uma pessoa física desconhecida em vez da empresa.",
+        options: [
+          { text: "Cancelo o pagamento na hora e confirmo os dados diretamente no canal oficial da empresa.", correct: true },
+          { text: "Pago mesmo assim, pois deve ser um representante da empresa.", correct: false },
+          { text: "Pago se o valor estiver correto.", correct: false }
+        ],
+        explanation: "Sempre confira o CNPJ e o nome do recebedor antes de confirmar a senha. Boletos adulterados desviam o dinheiro para contas de laranjas."
+      },
+      {
+        scenario: "Você recebe mensagem no WhatsApp de um número com a foto do seu advogado dizendo: 'Seu processo foi ganho! Mas para liberar o alvará judicial hoje, precisa pagar uma taxa de custas via Pix'.",
+        options: [
+          { text: "Ligo imediatamente para o telefone oficial do escritório do meu advogado antes de qualquer pagamento.", correct: true },
+          { text: "Faço o Pix rápido para receber o dinheiro do processo.", correct: false },
+          { text: "Mando foto do meu cartão para debitarem as custas.", correct: false }
+        ],
+        explanation: "Golpe do Falso Advogado: criminosos consultam processos públicos, copiam a foto do advogado e cobram falsas taxas de liberação."
+      },
+      {
+        scenario: "Você está negociando a compra de um carro usado anunciado por um preço muito abaixo da tabela Fipe. O vendedor diz que o carro é de um 'primo ou funcionário' e pede para não falar de valores com quem vai mostrar o veículo.",
+        options: [
+          { text: "Desconfio imediatamente: é o 'Golpe do Intermediário', onde o golpista engana tanto o comprador quanto o verdadeiro dono do carro.", correct: true },
+          { text: "Aceito a condição e transfiro o sinal para o intermediário.", correct: false },
+          { text: "Não pergunto nada ao dono do carro na vistoria.", correct: false }
+        ],
+        explanation: "Nunca pague sinais ou valores para terceiros que não sejam o proprietário que consta no documento do veículo."
+      },
+      {
+        scenario: "Ao comprar em uma loja virtual desconhecida, qual é a melhor forma de verificar se o site é confiável antes de pagar?",
+        options: [
+          { text: "Consultar o CNPJ no rodapé do site, verificar a reputação no Reclame Aqui e checar o tempo de registro do domínio.", correct: true },
+          { text: "Verificar se o site tem o selo 'Site Seguro' em imagem no rodapé.", correct: false },
+          { text: "Confiar apenas nos depoimentos exibidos na própria página do produto.", correct: false }
+        ],
+        explanation: "Imagens de selos e depoimentos dentro do próprio site podem ser falsificados facilmente pelo criador da página."
+      },
+      {
+        scenario: "Você precisa solicitar a segunda via da fatura do cartão ou plano de saúde e busca o contato no Google.",
+        options: [
+          { text: "Uso o aplicativo oficial da empresa instalado no celular ou o telefone impresso no verso do cartão/contrato.", correct: true },
+          { text: "Chamo o primeiro número de WhatsApp que aparecer nos anúncios do Google.", correct: false },
+          { text: "Peço a segunda via em comentários de redes sociais.", correct: false }
+        ],
+        explanation: "Falsos perfis de atendimento no WhatsApp patrocinados em buscas enviam boletos adulterados."
+      },
+      {
+        scenario: "Um e-mail informa que sua empresa ou MEI tem uma 'Taxa Associativa Obrigatória' vencendo hoje, acompanhada de um boleto em PDF.",
+        options: [
+          { text: "Verifico com meu contador ou no portal oficial do governo antes de pagar, pois muitas cobranças são boletos-proposta facultativos ou fraudes.", correct: true },
+          { text: "Pago imediatamente para evitar protesto em cartório.", correct: false },
+          { text: "Pago metade do valor para negociar.", correct: false }
+        ],
+        explanation: "Microempreendedores (MEI) são alvos frequentes de boletos falsos enviados por e-mail logo após a abertura do CNPJ."
+      },
+      {
+        scenario: "Na hora de pagar via Pix Copia e Cola gerado em um site, você cola o código no app do banco e aparece o nome de uma empresa de apostas ou pessoa física nada a ver com a loja.",
+        options: [
+          { text: "Interrompo a operação na hora: o site ou meu navegador pode estar adulterando o código Pix.", correct: true },
+          { text: "Finalizo o pagamento porque o código foi copiado do site.", correct: false },
+          { text: "Tento pagar duas vezes para ver se muda o nome.", correct: false }
+        ],
+        explanation: "Malwares no computador podem trocar o código Pix na área de transferência (Ctrl+C / Ctrl+V) no momento da colagem."
+      },
+      {
+        scenario: "Um suposto agente de viagens oferece passagens aéreas e pacotes de hotel com 60% de desconto via WhatsApp, mas só emite o bilhete após transferência total.",
+        options: [
+          { text: "Não transfiro: verifico se a agência possui Cadastur ativo, CNPJ regular e pago apenas por meios seguros da operadora oficial.", correct: true },
+          { text: "Faço o Pix integral para garantir a promoção relâmpago.", correct: false },
+          { text: "Envio fotos dos passaportes de toda a família antes de checar a empresa.", correct: false }
+        ],
+        explanation: "Descontos irreais em passagens e hotéis costumam usar cartões clonados (que depois têm a reserva cancelada) ou desaparecem com o dinheiro."
+      },
+      {
+        scenario: "Você recebe um telefonema dizendo que uma floricultura ou transportadora está na portaria com um presente surpresa, mas o entregador cobra uma 'taxa simbólica de R$ 4,90' no cartão.",
+        options: [
+          { text: "Não passo cartão nem tiro selfie: é o golpe do falso presente usado para clonar cartões ou fazer reconhecimento facial bancário.", correct: true },
+          { text: "Pago a taxa de R$ 4,90 para receber o presente.", correct: false },
+          { text: "Deixo o entregador tirar uma foto minha para confirmar a entrega.", correct: false }
+        ],
+        explanation: "Golpistas usam falsos presentes para roubar dados do cartão e capturar biometria facial para abrir contas ou pedir empréstimos."
+      },
+      {
+        scenario: "Qual cuidado deve ser tomado ao descartar caixas de encomendas recebidas em casa?",
+        options: [
+          { text: "Rasgar ou rabiscar a etiqueta com seu nome completo, endereço, telefone e CPF antes de jogar no lixo.", correct: true },
+          { text: "Jogar a caixa inteira com a etiqueta intacta na calçada.", correct: false },
+          { text: "Apenas dobrar a caixa sem remover os dados.", correct: false }
+        ],
+        explanation: "Etiquetas de entrega contêm dados pessoais suficientes para golpistas aplicarem engenharia social convincente."
+      },
+      {
+        scenario: "Qual é a prática mais segura para gerenciar suas senhas de e-mail, redes sociais e aplicativos?",
+        options: [
+          { text: "Usar senhas longas e diferentes para cada serviço, ativando a Autenticação em Dois Fatores (2FA) sempre que possível.", correct: true },
+          { text: "Usar a mesma senha forte em todos os sites para não esquecer.", correct: false },
+          { text: "Usar sua data de nascimento seguida do seu primeiro nome.", correct: false }
+        ],
+        explanation: "Se um site vazar sua senha e você a repete em outros lugares, o invasor terá acesso ao seu e-mail e contas financeiras."
+      },
+      {
+        scenario: "Você está em um aeroporto, shopping ou café e conecta seu celular a uma rede Wi-Fi pública aberta ('Wi-Fi_Gratis_Cliente'). O que você deve evitar fazer nessa rede?",
+        options: [
+          { text: "Evitar acessar aplicativos de banco, digitar senhas importantes ou fazer compras sem usar uma VPN confiável ou os dados móveis (4G/5G).", correct: true },
+          { text: "Fazer transferências bancárias normalmente, pois toda rede aberta é criptografada.", correct: false },
+          { text: "Deixar o compartilhamento de arquivos aberto na rede.", correct: false }
+        ],
+        explanation: "Redes Wi-Fi públicas podem ser monitoradas por invasores na mesma rede (ataque Man-in-the-Middle). Para bancos, prefira sempre o 4G/5G."
+      },
+      {
+        scenario: "Qual tipo de Autenticação em Dois Fatores (2FA) oferece maior proteção contra invasões?",
+        options: [
+          { text: "Aplicativos autenticadores (como Google Authenticator / Microsoft Authenticator) ou chaves físicas/biometria.", correct: true },
+          { text: "Receber o código apenas por SMS.", correct: false },
+          { text: "Perguntas secretas como 'nome do primeiro animal de estimação'.", correct: false }
+        ],
+        explanation: "O SMS pode ser interceptado por clonagem de chip (SIM Swap), enquanto apps autenticadores geram códigos locais no aparelho."
+      },
+      {
+        scenario: "Você encontra um pen drive abandonado no estacionamento ou recepção do trabalho.",
+        options: [
+          { text: "Nunca conecto no meu computador pessoal ou corporativo, pois pode conter vírus que executam automaticamente.", correct: true },
+          { text: "Conecto no meu notebook para ver de quem é.", correct: false },
+          { text: "Conecto no computador da empresa para abrir os arquivos.", correct: false }
+        ],
+        explanation: "O ataque 'Baiting' (isca física) usa pen drives infectados deixados propositalmente para que curiosos os conectem."
+      },
+      {
+        scenario: "Ao vender ou doar um celular antigo, o que você deve fazer antes de entregá-lo?",
+        options: [
+          { text: "Fazer backup dos dados, remover todas as contas (Google/Apple) e realizar a restauração completa para padrões de fábrica.", correct: true },
+          { text: "Apenas apagar as fotos da galeria e desinstalar o WhatsApp.", correct: false },
+          { text: "Tirar o chip da operadora e entregar o aparelho sem formatar.", correct: false }
+        ],
+        explanation: "Sem a restauração de fábrica, dados sensíveis e sessões logadas podem ser recuperados por terceiros."
+      },
+      {
+        scenario: "Você recebe um e-mail com assunto 'Aviso de Privacidade' pedindo para clicar em um link e digitar a senha do seu e-mail principal (Gmail/Outlook).",
+        options: [
+          { text: "Não clico: o e-mail principal é a chave mestra de recuperação de todas as suas outras contas e bancos.", correct: true },
+          { text: "Digito a senha do e-mail para confirmar que a conta está ativa.", correct: false },
+          { text: "Uso a mesma senha do e-mail para cadastrar no link.", correct: false }
+        ],
+        explanation: "Quem controla seu e-mail principal consegue redefinir senhas de quase todos os seus outros serviços."
+      },
+      {
+        scenario: "Por que é arriscado responder àqueles 'testes divertidos' nas redes sociais como 'Qual foi sua primeira escola, nome da sua mãe e sua data de nascimento?'",
+        options: [
+          { text: "Essas informações são exatamente as respostas usadas em perguntas de segurança e recuperação de cadastro em bancos.", correct: true },
+          { text: "Porque os testes consomem muita bateria do celular.", correct: false },
+          { text: "Não há risco nenhum em publicar dados pessoais abertamente.", correct: false }
+        ],
+        explanation: "Golpistas coletam dados públicos nas redes sociais para passar por verificações de identidade telefônica."
+      },
+      {
+        scenario: "Você usa o computador compartilhado de uma lan house, hotel ou biblioteca para acessar seu e-mail.",
+        options: [
+          { text: "Uso uma janela anônima, nunca salvo a senha no navegador e clico em 'Sair' (Logoff) ao terminar.", correct: true },
+          { text: "Clico em 'Manter conectado' para facilitar se precisar voltar.", correct: false },
+          { text: "Apenas fecho a aba do navegador sem sair da conta.", correct: false }
+        ],
+        explanation: "Fechar a aba sem encerrar a sessão deixa sua conta aberta para o próximo usuário do computador."
+      },
+      {
+        scenario: "O que você deve fazer se perceber que seu celular perdeu repentinamente o sinal da operadora ('Sem Serviço' ou 'Somente chamadas de emergência') sem motivo aparente?",
+        options: [
+          { text: "Ligar imediatamente para a operadora de outro telefone para verificar se seu número foi transferido para outro chip (Golpe do SIM Swap).", correct: true },
+          { text: "Esperar até o dia seguinte para ver se o sinal volta sozinho.", correct: false },
+          { text: "Desativar o Wi-Fi e reiniciar o aparelho várias vezes.", correct: false }
+        ],
+        explanation: "A perda súbita de sinal de rede é o principal sintoma de portabilidade ou clonagem fraudulenta de chip."
+      },
+      {
+        scenario: "Qual é a regra de ouro diante de qualquer mensagem, ligação ou oferta digital que exija uma decisão financeira imediata sob ameaça ou promessa de vantagem única?",
+        options: [
+          { text: "Pausar, respirar, desconfiar da urgência e validar a informação por um canal oficial independente antes de agir.", correct: true },
+          { text: "Agir o mais rápido possível para não perder o prazo informado na mensagem.", correct: false },
+          { text: "Seguir exatamente o passo a passo enviado pelo remetente.", correct: false }
+        ],
+        explanation: "A urgência emocional (medo de perda ou ganância) é o motor de 99% dos golpes digitais. Parar e checar quebra o golpe."
+      }
+    ];
+
+    // =========================================================================
+    // LÓGICA DE SORTEIO, PROVA E REGISTRO SILENCIOSO
+    // =========================================================================
+    let activeQuestions = [];
+    let currentStep = 0;
+    let score = 0;
+    let answered = false;
+    let attemptLog = [];
+    let currentTentativaId = null;
+    let isGeneratingCert = false;
+
+    function shuffleArray(array) {
+      const copy = [...array];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // =========================================================================
+    // ACESSO ADMINISTRATIVO PROTEGIDO POR SENHA
+    // =========================================================================
+    function openAdminModal() {
+      const modal = document.getElementById("admin-access-modal");
+      const input = document.getElementById("admin-password-input");
+      const err = document.getElementById("admin-modal-error");
+      err.classList.add("hidden");
+      input.value = "";
+      modal.classList.remove("hidden");
+      setTimeout(() => input.focus(), 50);
+    }
+
+    function closeAdminModal() {
+      document.getElementById("admin-access-modal").classList.add("hidden");
+    }
+
+    function handleAdminAccess(e) {
+      e.preventDefault();
+      const pass = document.getElementById("admin-password-input").value.trim();
+      const err = document.getElementById("admin-modal-error");
+
+      if (pass === "Fred&Julie1") {
+        err.classList.add("hidden");
+        closeAdminModal();
+        window.location.href = "/admin/exportar-csv?chave=extensao2026";
+      } else if (pass === "Fred&Julie2") {
+        err.classList.add("hidden");
+        closeAdminModal();
+        window.open("/admin/resumo?chave=extensao2026", "_blank");
+      } else {
+        err.classList.remove("hidden");
+      }
+    }
+
+    function startNewQuiz() {
+      currentTentativaId = "TRY-" + Date.now() + "-" + Math.random().toString(36).substring(2, 6);
+      isGeneratingCert = false;
+
+      activeQuestions = shuffleArray(questionBank)
+        .slice(0, 10)
+        .map(q => ({
+          ...q,
+          options: shuffleArray(q.options)
+        }));
+
+      currentStep = 0;
+      score = 0;
+      attemptLog = [];
+      document.getElementById("quiz-result").classList.add("hidden");
+      document.getElementById("certificate-unlock-box").classList.add("hidden");
+      document.getElementById("certificate-section").classList.add("hidden");
+      document.getElementById("quiz-container").classList.remove("hidden");
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      answered = false;
+      const q = activeQuestions[currentStep];
+      document.getElementById("quiz-counter").innerText = `${currentStep + 1} / 10`;
+
+      const optionsHtml = q.options.map((opt, idx) => `
+        <button type="button" onclick="selectOption(${idx})" id="opt-${idx}" class="w-full text-left p-4 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/50 transition text-sm font-medium text-slate-700">
+          ${opt.text}
+        </button>
+      `).join("");
+
+      document.getElementById("quiz-container").innerHTML = `
+        <div class="bg-slate-100/80 border-l-4 border-amber-500 p-4 rounded-r-xl mb-5">
+          <p class="text-sm sm:text-base text-slate-800 font-medium leading-relaxed">"${q.scenario}"</p>
+        </div>
+        <div class="space-y-3 mb-5">${optionsHtml}</div>
+        <div id="feedback-box" class="hidden p-4 rounded-xl text-sm mb-5"></div>
+        <div class="flex justify-end">
+          <button type="button" id="next-btn" onclick="nextQuestion()" class="hidden bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-5 py-2.5 rounded-xl transition text-sm">
+            ${currentStep === activeQuestions.length - 1 ? "Finalizar e Ver Nota" : "Próxima Questão →"}
+          </button>
+        </div>
+      `;
+    }
+
+    function selectOption(index) {
+      if (answered) return;
+      answered = true;
+
+      const q = activeQuestions[currentStep];
+      const chosen = q.options[index];
+      const feedbackBox = document.getElementById("feedback-box");
+
+      attemptLog.push({
+        questao: currentStep + 1,
+        acertou: chosen.correct
+      });
+
+      q.options.forEach((opt, idx) => {
+        const btn = document.getElementById(`opt-${idx}`);
+        btn.disabled = true;
+        btn.classList.remove("hover:border-emerald-500", "hover:bg-emerald-50/50");
+        if (opt.correct) {
+          btn.classList.add("border-emerald-600", "bg-emerald-50", "text-emerald-900", "font-semibold");
+        } else if (idx === index && !opt.correct) {
+          btn.classList.add("border-rose-500", "bg-rose-50", "text-rose-900");
+        } else {
+          btn.classList.add("opacity-60");
+        }
+      });
+
+      if (chosen.correct) {
+        score++;
+        feedbackBox.className = "p-4 rounded-xl text-sm mb-5 bg-emerald-100/80 text-emerald-900 border border-emerald-300 fade-in";
+        feedbackBox.innerHTML = `<strong>Correto!</strong> ${q.explanation}`;
+      } else {
+        feedbackBox.className = "p-4 rounded-xl text-sm mb-5 bg-rose-100/80 text-rose-900 border border-rose-300 fade-in";
+        feedbackBox.innerHTML = `<strong>Atenção, você cairia nesse golpe!</strong> ${q.explanation}`;
+      }
+
+      feedbackBox.classList.remove("hidden");
+      document.getElementById("next-btn").classList.remove("hidden");
+    }
+
+    function nextQuestion() {
+      currentStep++;
+      if (currentStep < activeQuestions.length) {
+        renderQuestion();
+      } else {
+        showResults();
+      }
+    }
+
+    function showResults() {
+      document.getElementById("quiz-container").classList.add("hidden");
+      document.getElementById("quiz-counter").innerText = "Concluído";
+      const resultDiv = document.getElementById("quiz-result");
+      const badge = document.getElementById("result-badge");
+      const title = document.getElementById("result-title");
+      const desc = document.getElementById("result-desc");
+      const certBox = document.getElementById("certificate-unlock-box");
+
+      resultDiv.classList.remove("hidden");
+      badge.innerText = `${score}/10`;
+
+      const statusFinal = score >= 6 ? "APROVADO" : "REPROVADO";
+
+      fetch("/api/registrar-prova", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          tentativaId: currentTentativaId,
+          nota: score,
+          totalQuestoes: 10,
+          status: statusFinal,
+          detalhesRespostas: attemptLog
+        })
+      }).catch(() => {});
+
+      if (score >= 6) {
+        badge.className = "inline-flex items-center justify-center w-20 h-20 rounded-full text-2xl font-extrabold mb-4 bg-emerald-100 text-emerald-700 border-2 border-emerald-300";
+        title.innerText = `Aprovado(a)! Nota ${score},0`;
+        desc.innerText = "Parabéns! Você atingiu a pontuação mínima exigida e desbloqueou seu Certificado Digital de Conclusão.";
+        certBox.classList.remove("hidden");
+      } else {
+        badge.className = "inline-flex items-center justify-center w-20 h-20 rounded-full text-2xl font-extrabold mb-4 bg-rose-100 text-rose-700 border-2 border-rose-300";
+        title.innerText = `Nota ${score},0 — Não atingiu a média (6,0)`;
+        desc.innerText = "Você precisa acertar pelo menos 6 das 10 questões para liberar o certificado. Revise as explicações e clique abaixo para fazer uma nova prova sorteada!";
+        certBox.classList.add("hidden");
+      }
+    }
+
+    function renderDiplomaOnScreen(diplomaData, pdfUrl) {
+      document.getElementById("diploma-student-name").innerText = diplomaData.nome;
+      document.getElementById("diploma-student-doc").innerText = diplomaData.documento
+        ? `Documento / Localidade: ${diplomaData.documento}`
+        : "";
+      document.getElementById("diploma-score").innerText = `${diplomaData.nota},0 / 10,0`;
+      document.getElementById("diploma-date").innerText = `Emitido em ${diplomaData.dataEmissao}`;
+      document.getElementById("diploma-code").innerText = `Autenticação: ${diplomaData.codigo}`;
+      document.getElementById("top-diploma-code").innerText = diplomaData.codigo;
+
+      const pdfBtn = document.getElementById("download-pdf-link");
+      pdfBtn.href = pdfUrl || `/api/diploma-pdf/${diplomaData.codigo}`;
+
+      const certSection = document.getElementById("certificate-section");
+      certSection.classList.remove("hidden");
+      certSection.scrollIntoView({ behavior: "smooth" });
+    }
+
+    async function generateCertificate(e) {
+      e.preventDefault();
+      if (isGeneratingCert) return;
+
+      const studentName = document.getElementById("cert-name").value.trim();
+      const studentDoc = document.getElementById("cert-doc").value.trim();
+      if (!studentName) return;
+
+      isGeneratingCert = true;
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      const originalBtnText = submitBtn.innerText;
+      submitBtn.disabled = true;
+      submitBtn.innerText = "Gerando PDF Oficial...";
+
+      try {
+        const res = await fetch("/api/registrar-diploma", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            tentativaId: currentTentativaId,
+            nome: studentName,
+            documento: studentDoc,
+            nota: score
+          })
+        });
+
+        const data = await res.json();
+        if (res.ok && data.diploma) {
+          const savedLocal = JSON.parse(localStorage.getItem("escudo_diplomas") || "[]");
+          if (!savedLocal.some(d => d.codigo === data.diploma.codigo)) {
+            savedLocal.push(data.diploma);
+            localStorage.setItem("escudo_diplomas", JSON.stringify(savedLocal));
+          }
+          renderDiplomaOnScreen(data.diploma, data.pdfUrl);
+          submitBtn.innerText = "Certificado Gerado ✓";
+          return;
+        }
+      } catch (err) {
+        console.error(err);
+      }
+
+      isGeneratingCert = false;
+      submitBtn.disabled = false;
+      submitBtn.innerText = originalBtnText;
+    }
+
+    function copyDiplomaCode() {
+      const code = document.getElementById("top-diploma-code").innerText;
+      navigator.clipboard.writeText(code).then(() => {
+        const badge = document.getElementById("code-copied-badge");
+        badge.classList.remove("hidden");
+        setTimeout(() => badge.classList.add("hidden"), 2500);
+      });
+    }
+
+    // =========================================================================
+    // SEGUNDA VIA DE CERTIFICADO
+    // =========================================================================
+    function toggleSecondCopyModal() {
+      const panel = document.getElementById("second-copy-panel");
+      panel.classList.toggle("hidden");
+      if (!panel.classList.contains("hidden")) {
+        document.getElementById("second-copy-input").focus();
+      }
+    }
+
+    async function fetchSecondCopy(e) {
+      e.preventDefault();
+      const query = document.getElementById("second-copy-input").value.trim();
+      const msg = document.getElementById("second-copy-msg");
+      msg.classList.remove("hidden", "text-rose-600", "text-emerald-700");
+
+      try {
+        const res = await fetch(`/api/segunda-via?busca=${encodeURIComponent(query)}`);
+        const data = await res.json();
+        if (res.ok && data.diploma) {
+          msg.classList.add("text-emerald-700");
+          msg.innerText = `Certificado ${data.diploma.codigo} localizado! Clique em "Baixar PDF" abaixo.`;
+          renderDiplomaOnScreen(data.diploma, data.pdfUrl);
+          return;
+        }
+      } catch (_) {}
+
+      const localList = JSON.parse(localStorage.getItem("escudo_diplomas") || "[]");
+      const termo = query.toLowerCase();
+      const localFound = [...localList].reverse().find(
+        d => d.codigo.toLowerCase() === termo || d.nome.toLowerCase().includes(termo)
+      );
+
+      if (localFound) {
+        msg.classList.add("text-emerald-700");
+        msg.innerText = `Certificado ${localFound.codigo} localizado no histórico!`;
+        renderDiplomaOnScreen(localFound, `/api/diploma-pdf/${localFound.codigo}`);
+      } else {
+        msg.classList.add("text-rose-600");
+        msg.innerText = "Nenhum certificado encontrado com esse código ou nome.";
+      }
+    }
+
+    // =========================================================================
+    // CHECKLIST & AVALIAÇÃO COMUNITÁRIA
+    // =========================================================================
+    // =========================================================================
+    // CHECKLIST & AVALIAÇÃO COMUNITÁRIA (SALVANDO NO SERVIDOR)
+    // =========================================================================
+    const checklistSessionId = "CHK-" + Date.now() + "-" + Math.random().toString(36).substring(2, 6);
+
+    function updateChecklist() {
+      const labels = document.querySelectorAll("#checklist-items label");
+      const itensMarcados = [];
+      labels.forEach((lbl) => {
+        const cb = lbl.querySelector('input[type="checkbox"]');
+        const titulo = lbl.querySelector("span.font-semibold").innerText.trim();
+        if (cb && cb.checked) {
+          itensMarcados.push(titulo);
+        }
+      });
+
+      const pct = Math.round((itensMarcados.length / labels.length) * 100);
+      document.getElementById("checklist-bar").style.width = `${pct}%`;
+      document.getElementById("checklist-progress-text").innerText = `${pct}% protegido`;
+
+      fetch("/api/registrar-checklist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessaoId: checklistSessionId,
+          itensMarcados,
+          percentual: pct
+        })
+      }).catch(() => {});
+    }
+
+    let lastFeedbackText = "";
+
+    async function submitFeedback(e) {
+      e.preventDefault();
+      const name = document.getElementById("fb-name").value.trim() || "Participante da Comunidade";
+      const rating = document.getElementById("fb-rating").value;
+      const comment = document.getElementById("fb-comment").value.trim();
+      const btn = e.target.querySelector('button[type="submit"]');
+
+      btn.disabled = true;
+      btn.innerText = "Salvando avaliação...";
+
+      try {
+        await fetch("/api/registrar-avaliacao", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            nome: name,
+            avaliacao: rating,
+            comentario: comment,
+            notaObtida: score
+          })
+        });
+      } catch (_) {}
+
+      lastFeedbackText = `Avaliação — Projeto Escudo Digital:\n• Participante: ${name}\n• Avaliação: ${rating}\n• Depoimento: "${comment}"\n• Nota obtida na prova: ${score}/10`;
+
+      document.getElementById("feedback-preview").innerText = `"${comment}" — ${name} (${rating})`;
+      document.getElementById("feedback-success").classList.remove("hidden");
+      btn.disabled = false;
+      btn.innerText = "Registrar Avaliação";
+    }
+
+    function copyFeedbackToWhatsApp() {
+      navigator.clipboard.writeText(lastFeedbackText).then(() => {
+        const status = document.getElementById("copy-status");
+        status.classList.remove("hidden");
+        setTimeout(() => status.classList.add("hidden"), 3000);
+      });
+    }
+
+    startNewQuiz();
+  </script>
+</body>
+</html>
