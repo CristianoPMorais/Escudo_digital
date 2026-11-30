@@ -74,6 +74,7 @@
       </form>
     </div>
   </div>
+
   <!-- Cabeçalho -->
   <header class="bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 text-white py-10 px-4 shadow-lg">
     <div class="max-w-3xl mx-auto text-center">
@@ -230,60 +231,9 @@
       </div>
     </section>
 
-    <!-- SEÇÃO 2: CHECKLIST PRÁTICO -->
-    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4 mb-6">
-        <div>
-          <h2 class="text-xl font-bold text-slate-900">2. Checklist de Blindagem Rápida</h2>
-          <p class="text-sm text-slate-500">Marque os itens que você já ativou no seu celular:</p>
-        </div>
-        <span id="checklist-progress-text" class="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg self-start sm:self-auto">
-          0% protegido
-        </span>
-      </div>
-
-      <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden mb-6">
-        <div id="checklist-bar" class="bg-emerald-500 h-full transition-all duration-300" style="width: 0%"></div>
-      </div>
-
-      <div class="space-y-3" id="checklist-items">
-        <label class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
-          <input type="checkbox" class="mt-1 w-4 h-4 accent-emerald-600 rounded" onchange="updateChecklist()">
-          <div>
-            <span class="font-semibold text-slate-800 block">Confirmação em Duas Etapas no WhatsApp</span>
-            <span class="text-xs text-slate-500">WhatsApp &gt; Configurações &gt; Conta &gt; Confirmação em duas etapas (crie um PIN de 6 dígitos).</span>
-          </div>
-        </label>
-
-        <label class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
-          <input type="checkbox" class="mt-1 w-4 h-4 accent-emerald-600 rounded" onchange="updateChecklist()">
-          <div>
-            <span class="font-semibold text-slate-800 block">Foto de Perfil restrita a "Meus Contatos"</span>
-            <span class="text-xs text-slate-500">Impede que golpistas copiem sua foto para criar perfis falsos pedindo dinheiro à família.</span>
-          </div>
-        </label>
-
-        <label class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
-          <input type="checkbox" class="mt-1 w-4 h-4 accent-emerald-600 rounded" onchange="updateChecklist()">
-          <div>
-            <span class="font-semibold text-slate-800 block">Limite Noturno e Diário do Pix Ajustado</span>
-            <span class="text-xs text-slate-500">Configure no app do banco um teto baixo para transferências rápidas e horário noturno (20h às 6h).</span>
-          </div>
-        </label>
-
-        <label class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
-          <input type="checkbox" class="mt-1 w-4 h-4 accent-emerald-600 rounded" onchange="updateChecklist()">
-          <div>
-            <span class="font-semibold text-slate-800 block">Regra da Ligação de Confirmação</span>
-            <span class="text-xs text-slate-500">Nunca transfira valores por pedido de texto sem antes fazer uma ligação de voz ou vídeo para a pessoa.</span>
-          </div>
-        </label>
-      </div>
-    </section>
-
-    <!-- SEÇÃO 3: AVALIAÇÃO COMUNITÁRIA -->
-    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
-      <h2 class="text-xl font-bold text-slate-900 mb-1">3. Avaliação Comunitária do Projeto</h2>
+    <!-- AVALIAÇÃO COMUNITÁRIA NA PARTE INFERIOR (QUANDO HABILITADA APÓS A AVALIAÇÃO) -->
+    <section id="community-feedback-section" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 fade-in">
+      <h2 class="text-xl font-bold text-slate-900 mb-1">Avaliação Comunitária do Projeto</h2>
       <p class="text-sm text-slate-500 mb-6">
         Deixe seu depoimento sobre a experiência com o simulador para compor os indicadores de impacto social deste projeto acadêmico.
       </p>
@@ -1249,7 +1199,7 @@
     ];
 
     // =========================================================================
-    // LÓGICA DE SORTEIO, PROVA E REGISTRO SILENCIOSO
+    // LÓGICA DE SORTEIO, PROVA, CRONÔMETRO E REGISTRO SILENCIOSO
     // =========================================================================
     let activeQuestions = [];
     let currentStep = 0;
@@ -1260,6 +1210,49 @@
     let isGeneratingCert = false;
     let cpfBlockedForRetake = false;
     let cpfFailureLogged = false;
+    let nextQuestionTimer = null;
+    let countdownInterval = null;
+
+    function clearNextQuestionTimers() {
+      if (nextQuestionTimer) {
+        clearTimeout(nextQuestionTimer);
+        nextQuestionTimer = null;
+      }
+      if (countdownInterval) {
+        clearInterval(countdownInterval);
+        countdownInterval = null;
+      }
+    }
+
+    function getNextButtonLabel(secondsLeft) {
+      const baseText = currentStep === activeQuestions.length - 1
+        ? "Finalizar e Ver Nota"
+        : "Próxima Questão →";
+      return `${baseText} (${secondsLeft}s)`;
+    }
+
+    function startNextQuestionCountdown(seconds = 5) {
+      clearNextQuestionTimers();
+      let remaining = seconds;
+      const nextBtn = document.getElementById("next-btn");
+      if (!nextBtn) return;
+
+      nextBtn.innerText = getNextButtonLabel(remaining);
+
+      countdownInterval = setInterval(() => {
+        remaining--;
+        if (remaining > 0 && nextBtn) {
+          nextBtn.innerText = getNextButtonLabel(remaining);
+        } else if (countdownInterval) {
+          clearInterval(countdownInterval);
+          countdownInterval = null;
+        }
+      }, 1000);
+
+      nextQuestionTimer = setTimeout(() => {
+        nextQuestion();
+      }, seconds * 1000);
+    }
 
     function shuffleArray(array) {
       const copy = [...array];
@@ -1358,6 +1351,7 @@
     }
 
     function startNewQuiz() {
+      clearNextQuestionTimers();
       currentTentativaId = "TRY-" + Date.now() + "-" + Math.random().toString(36).substring(2, 6);
       isGeneratingCert = false;
       cpfBlockedForRetake = false;
@@ -1373,6 +1367,7 @@
       currentStep = 0;
       score = 0;
       attemptLog = [];
+      document.getElementById("community-feedback-section").classList.add("hidden");
       document.getElementById("cert-cpf").value = "";
       document.getElementById("cpf-hidden-test-alert").classList.add("hidden");
       document.getElementById("quiz-index-instruction").classList.remove("hidden");
@@ -1384,6 +1379,7 @@
     }
 
     function renderQuestion() {
+      clearNextQuestionTimers();
       answered = false;
       const q = activeQuestions[currentStep];
       document.getElementById("quiz-counter").innerText = `${currentStep + 1} / 10`;
@@ -1402,7 +1398,7 @@
         <div class="space-y-3 mb-5">${optionsHtml}</div>
         <div id="feedback-box" class="hidden p-4 rounded-xl text-sm mb-5"></div>
         <div class="flex justify-end">
-          <button type="button" id="next-btn" onclick="nextQuestion()" class="hidden bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-5 py-2.5 rounded-xl transition text-sm">
+          <button type="button" id="next-btn" onclick="nextQuestion()" class="hidden bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 py-3 rounded-xl transition text-sm shadow-md ring-2 ring-emerald-300">
             ${currentStep === activeQuestions.length - 1 ? "Finalizar e Ver Nota" : "Próxima Questão →"}
           </button>
         </div>
@@ -1445,10 +1441,13 @@
       }
 
       feedbackBox.classList.remove("hidden");
-      document.getElementById("next-btn").classList.remove("hidden");
+      const nextBtn = document.getElementById("next-btn");
+      nextBtn.classList.remove("hidden");
+      startNextQuestionCountdown(5);
     }
 
     function nextQuestion() {
+      clearNextQuestionTimers();
       currentStep++;
       if (currentStep < activeQuestions.length) {
         renderQuestion();
@@ -1458,6 +1457,7 @@
     }
 
     function showResults() {
+      clearNextQuestionTimers();
       document.getElementById("quiz-container").classList.add("hidden");
       document.getElementById("quiz-counter").innerText = "Concluído";
       document.getElementById("quiz-index-instruction").classList.add("hidden");
@@ -1469,6 +1469,7 @@
 
       resultDiv.classList.remove("hidden");
       document.getElementById("cpf-hidden-test-alert").classList.add("hidden");
+      document.getElementById("community-feedback-section").classList.remove("hidden");
       badge.innerText = `${score}/10`;
 
       const statusFinal = score >= 6 ? "APROVADO" : "REPROVADO";
@@ -1628,36 +1629,8 @@
     }
 
     // =========================================================================
-    // CHECKLIST & AVALIAÇÃO COMUNITÁRIA (SALVANDO NO SERVIDOR)
+    // AVALIAÇÃO COMUNITÁRIA (SALVANDO NO SERVIDOR)
     // =========================================================================
-    const checklistSessionId = "CHK-" + Date.now() + "-" + Math.random().toString(36).substring(2, 6);
-
-    function updateChecklist() {
-      const labels = document.querySelectorAll("#checklist-items label");
-      const itensMarcados = [];
-      labels.forEach((lbl) => {
-        const cb = lbl.querySelector('input[type="checkbox"]');
-        const titulo = lbl.querySelector("span.font-semibold").innerText.trim();
-        if (cb && cb.checked) {
-          itensMarcados.push(titulo);
-        }
-      });
-
-      const pct = Math.round((itensMarcados.length / labels.length) * 100);
-      document.getElementById("checklist-bar").style.width = `${pct}%`;
-      document.getElementById("checklist-progress-text").innerText = `${pct}% protegido`;
-
-      fetch("/api/registrar-checklist", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          sessaoId: checklistSessionId,
-          itensMarcados,
-          percentual: pct
-        })
-      }).catch(() => {});
-    }
-
     let lastFeedbackText = "";
 
     async function submitFeedback(e) {
